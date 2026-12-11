@@ -1,0 +1,2130 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Taiwan Air Quality Trends — 台灣歷年空氣品質互動探索</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f2f5f4; --surface:#ffffff; --surface2:#e9efed; --ink:#15262e; --muted:#5a6f76;
+    --line:#d0dcda; --teal:#0d7a68; --teal-dark:#095c4e; --amber:#b96a00; --amber-bg:#fdf0dd;
+    --red:#b3372e; --red-bg:#fbe9e7; --blue:#2b6ea6; --good:#2e8b57; --purple:#7a5aa6;
+    --chart-grid:#dbe5e3; --shadow:0 8px 24px rgba(21,38,46,.07);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d161a; --surface:#15242a; --surface2:#1b2f36; --ink:#e8f1f2; --muted:#9db4ba;
+      --line:#2b4149; --teal:#3ec2a8; --teal-dark:#7adbc6; --amber:#f0a84e; --amber-bg:#3a2c16;
+      --red:#f08a80; --red-bg:#3d2320; --blue:#6fb1e0; --good:#5fc98e; --purple:#bda6dd;
+      --chart-grid:#2b4149; --shadow:0 8px 24px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;scroll-padding-top:96px}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.65;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  button,select,input[type="range"]{min-height:2.5rem}
+  a{color:var(--teal-dark);text-underline-offset:3px}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px 64px}
+  /* quick-jump nav */
+  .topnav{position:sticky;top:10px;z-index:60;background:var(--surface);border:1px solid var(--line);border-radius:999px;box-shadow:var(--shadow);margin-top:14px;padding:6px}
+  .topnav ul{display:flex;gap:2px;margin:0;padding:0;list-style:none;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .topnav ul::-webkit-scrollbar{display:none}
+  .topnav a{display:flex;align-items:center;white-space:nowrap;text-decoration:none;color:var(--muted);font-weight:700;font-size:.88rem;padding:8px 13px;border-radius:999px;min-height:40px}
+  .topnav a:hover{color:var(--ink);background:var(--surface2)}
+  .topnav a.active{background:var(--teal);color:#fff}
+  @media (prefers-color-scheme: dark){.topnav a.active{color:#06231d}}
+  header{padding:30px 0 4px}
+  .kicker{font-size:.82rem;font-weight:700;letter-spacing:.12em;color:var(--teal);margin:0 0 10px}
+  h1{font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(1.85rem,5.2vw,3rem);line-height:1.25;margin:0 0 12px}
+  .lede{font-size:clamp(1rem,2.4vw,1.12rem);color:var(--muted);max-width:47em;margin:0}
+  .lede strong{color:var(--ink)}
+  .meta{margin-top:14px;font-size:.85rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 18px}
+  .howto{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .howto span{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:.85rem;font-weight:700}
+  .howto span b{color:var(--teal)}
+  section{margin-top:52px}
+  h2{font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(1.3rem,3.4vw,1.75rem);line-height:1.3;margin:0 0 8px}
+  .sub{color:var(--muted);margin:0 0 18px;max-width:49em}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:var(--shadow)}
+  .note{font-size:.85rem;color:var(--muted)}
+  .warnbox{background:var(--amber-bg);border-radius:12px;padding:14px 16px;font-size:.9rem;margin-top:16px}
+  .warnbox b{color:var(--amber)}
+  /* controls */
+  .controls{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin-bottom:14px}
+  .ctl{display:flex;flex-direction:column;gap:4px}
+  .ctl label{font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.03em}
+  select{font:inherit;font-size:.95rem;font-weight:700;color:var(--ink);background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;max-width:100%}
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .seg button{appearance:none;border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:999px;padding:7px 15px;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;min-height:40px}
+  .seg button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+  @media (prefers-color-scheme: dark){.seg button[aria-pressed="true"]{color:#06231d}}
+  .check{display:inline-flex;align-items:center;gap:8px;font-size:.9rem;font-weight:700;cursor:pointer;padding:8px 2px}
+  .check input{width:20px;height:20px;accent-color:var(--teal)}
+  /* year scrubber */
+  .scrub{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:6px 0 2px}
+  .scrub input[type="range"]{flex:1 1 220px;accent-color:var(--teal);height:40px}
+  .scrub .yr-big{font-size:2rem;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;min-width:3.2em}
+  .scrub .yr-big small{display:block;font-size:.72rem;color:var(--muted);font-weight:700;letter-spacing:.06em;margin-top:3px}
+  .playbtn{appearance:none;border:1px solid var(--teal);background:var(--teal);color:#fff;border-radius:999px;padding:8px 20px;font:inherit;font-weight:900;cursor:pointer;min-height:42px}
+  @media (prefers-color-scheme: dark){.playbtn{color:#06231d}}
+  .yeargrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+  .ycell{background:var(--surface2);border-radius:12px;padding:12px 14px}
+  .ycell .n{font-size:.8rem;font-weight:700;color:var(--muted)}
+  .ycell .v{font-size:1.45rem;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.2}
+  .ycell .v small{font-size:.8rem;color:var(--muted);font-weight:700}
+  .ycell .d{font-size:.82rem;font-weight:700}
+  .up{color:var(--red)} .down{color:var(--teal)} .flat{color:var(--muted)}
+  /* chart */
+  .readout{display:flex;flex-wrap:wrap;gap:8px 26px;align-items:baseline;margin:8px 0 2px}
+  .readout .yr{font-size:1.05rem;font-weight:900}
+  .readout .val{font-size:1.55rem;font-weight:900;font-variant-numeric:tabular-nums}
+  .readout .val small{font-size:.9rem;color:var(--muted);font-weight:700}
+  .readout .delta{font-weight:700}
+  svg.chart{width:100%;height:auto;display:block}
+  .axis-lbl{font-size:11px;fill:var(--muted);font-family:inherit}
+  .pt{cursor:pointer}
+  .pt circle.core{fill:var(--surface);stroke-width:2.5}
+  .pt.active circle.core{fill:var(--teal)}
+  .pt:focus{outline:none}
+  .pt:focus circle.core{stroke:var(--amber);stroke-width:3.5}
+  details.data{margin-top:14px}
+  details.data summary{cursor:pointer;font-weight:700;color:var(--teal-dark);padding:6px 0;min-height:36px}
+  .tablewrap{overflow-x:auto;max-width:100%}
+  table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
+  th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-size:.8rem;color:var(--muted);border-bottom:2px solid var(--line)}
+  tbody tr.hl td{background:var(--surface2);font-weight:700}
+  td.cell-max{background:var(--red-bg);font-weight:900;color:var(--red)}
+  td.cell-min{background:#dff3ee;font-weight:900;color:#095c4e}
+  @media (prefers-color-scheme: dark){td.cell-min{background:#173a33;color:#7adbc6}}
+  tbody tr.clickable{cursor:pointer}
+  tbody tr.clickable:hover td{background:var(--surface2)}
+  /* coverage table — compact, no horizontal scroll */
+  .cov-wrap{overflow-x:visible}
+  table.coverage{font-size:.88rem}
+  table.coverage th,table.coverage td{white-space:normal;text-align:left;vertical-align:top;line-height:1.5}
+  table.coverage th:nth-child(2),table.coverage td:nth-child(2){white-space:nowrap;text-align:left}
+  table.coverage td:first-child{font-weight:600;min-width:9em}
+  table.coverage td:last-child{color:var(--muted)}
+  @media (max-width:760px){
+    table.coverage{font-size:.84rem}
+    table.coverage th,table.coverage td{padding:7px 6px}
+    table.coverage td:first-child{min-width:0}
+  }
+  /* AQI explorer */
+  .aqi-rows{display:grid;gap:7px}
+  .aqi-row{display:grid;grid-template-columns:52px 1fr 62px;gap:12px;align-items:center;font-variant-numeric:tabular-nums;width:100%;background:none;border:none;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:4px 6px;border-radius:8px;min-height:36px}
+  .aqi-row:hover{background:var(--surface2)}
+  .aqi-row[aria-pressed="true"]{background:var(--surface2);box-shadow:inset 0 0 0 2px var(--teal)}
+  .aqi-row .y{font-weight:700}
+  .aqi-row .track{height:20px;background:var(--surface2);border-radius:6px;overflow:hidden}
+  .aqi-row .fill{height:100%;background:linear-gradient(90deg,var(--amber),var(--red));border-radius:6px}
+  .aqi-row .v{font-weight:900;text-align:right}
+  .stackbar{display:flex;height:34px;border-radius:8px;overflow:hidden;margin-top:6px}
+  .stackbar div{height:100%}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.82rem;color:var(--muted);margin-top:12px}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  /* zones + counties */
+  .zone{margin-bottom:16px}
+  .zone .zhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .zone .zname{font-weight:900}
+  .zone .zval{font-variant-numeric:tabular-nums;font-weight:700}
+  .zone .zval span{color:var(--muted);font-weight:500;font-size:.85rem}
+  .barpair{display:grid;gap:5px;margin-top:6px}
+  .barpair .row{display:grid;grid-template-columns:44px 1fr 52px;gap:10px;align-items:center}
+  .barpair .yr{font-size:.78rem;color:var(--muted);font-weight:700}
+  .barpair .bv{font-size:.82rem;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+  .barpair .track{height:15px;background:var(--surface2);border-radius:5px;overflow:hidden}
+  .barpair .fill{height:100%;border-radius:5px}
+  .fill.old{background:#9db4ba}
+  .fill.new{background:var(--teal)}
+  .cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
+  .cmp-box{background:var(--surface2);border-radius:14px;padding:16px 18px}
+  .cmp-box h3{margin:0 0 2px;font-size:1.15rem;font-weight:900}
+  .cmp-box .zone-name{font-size:.85rem;color:var(--muted);font-weight:700}
+  .cmp-box .big{font-size:2rem;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15;margin:8px 0 0}
+  .cmp-box .big small{font-size:.85rem;color:var(--muted);font-weight:700}
+  .cmp-box dl{margin:10px 0 0;display:grid;gap:5px;font-size:.9rem}
+  .cmp-box dl div{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:5px}
+  .cmp-box dt{color:var(--muted)} .cmp-box dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+  .vs-line{margin-top:14px;font-size:.95rem;background:var(--surface2);border-radius:10px;padding:12px 16px}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .two-col>*,.mini,.card,details.data,.tablewrap{min-width:0}
+  .mini{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px 22px;box-shadow:var(--shadow)}
+  .mini h3{margin:0 0 8px;font-size:1.05rem;font-weight:900}
+  .mini p{margin:0 0 10px;font-size:.93rem}
+  .mini p:last-child{margin-bottom:0}
+  .big-season{display:flex;gap:14px;margin:14px 0 4px}
+  .season{flex:1;border-radius:12px;padding:14px;text-align:center}
+  .season.winter{background:var(--red-bg)}
+  .season.summer{background:var(--surface2)}
+  .season .m{font-size:.8rem;font-weight:700;color:var(--muted)}
+  .season .n{font-size:1.7rem;font-weight:900;font-variant-numeric:tabular-nums}
+  .season .n small{font-size:.85rem;color:var(--muted)}
+  ul.tight{margin:6px 0 0;padding-left:1.25em}
+  ul.tight li{margin-bottom:7px;font-size:.94rem}
+  .tl{position:relative;margin-top:8px;padding-left:26px}
+  .tl::before{content:"";position:absolute;left:7px;top:8px;bottom:8px;width:2px;background:var(--line)}
+  .tl-item{position:relative;padding:0 0 20px}
+  .tl-item::before{content:"";position:absolute;left:-25px;top:7px;width:12px;height:12px;border-radius:50%;background:var(--surface);border:3px solid var(--teal)}
+  .tl-item.major::before{background:var(--teal)}
+  .tl-item.covid::before{border-color:var(--amber);background:var(--amber-bg)}
+  .tl-date{font-size:.82rem;font-weight:900;color:var(--teal);letter-spacing:.05em}
+  .tl-item h3{margin:2px 0 4px;font-size:1.02rem;font-weight:900}
+  .tl-item p{margin:0;color:var(--muted);font-size:.92rem;max-width:52em}
+  .tl-item p b{color:var(--ink)}
+  .tl-item .jump{font-size:.82rem;font-weight:700}
+  .src-list{margin:0;padding-left:1.3em}
+  .src-list li{margin-bottom:9px;font-size:.92rem;word-break:break-all}
+  .src-list .ok{color:var(--good);font-weight:700;font-size:.8rem}
+  .src-list .bad{color:var(--amber);font-weight:700;font-size:.8rem}
+  .incin-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+  .incin-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.82rem;color:var(--muted);margin-top:10px}
+  .incin-legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+  .dist-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  .dist-box{background:var(--surface2);border-radius:12px;padding:14px 16px}
+  .dist-box h4{margin:0 0 4px;font-size:.95rem;font-weight:900}
+  .dist-box .cnt{font-size:1.5rem;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.2}
+  .dist-box .cnt small{font-size:.8rem;color:var(--muted);font-weight:700}
+  .dist-box p{margin:6px 0 0;font-size:.85rem;color:var(--muted)}
+  @media (max-width:760px){.incin-stats,.dist-grid{grid-template-columns:1fr 1fr}}
+  footer{margin-top:56px;border-top:1px solid var(--line);padding-top:18px;font-size:.85rem;color:var(--muted)}
+  @media (max-width:760px){
+    .yeargrid{grid-template-columns:1fr 1fr}
+    .two-col,.cmp-grid{grid-template-columns:1fr}
+    .card{padding:16px}
+    .aqi-row{grid-template-columns:44px 1fr 54px;gap:8px}
+    table{font-size:.8rem}
+    th,td{padding:6px 6px;white-space:normal}
+    .big-season{flex-direction:column}
+  }
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    *{transition:none!important;animation:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="topnav" aria-label="章節快速跳轉">
+  <ul>
+    <li><a href="#h-year">年份探索</a></li>
+    <li><a href="#h-trend">污染物趨勢</a></li>
+    <li><a href="#h-aqi">AQI 分布</a></li>
+    <li><a href="#h-county">縣市比較</a></li>
+    <li><a href="#h-plant">電廠與工業區</a></li>
+    <li><a href="#h-incin">焚化廠</a></li>
+    <li><a href="#h-region">空品區</a></li>
+    <li><a href="#h-season">季節與成因</a></li>
+    <li><a href="#h-policy">政策時間軸</a></li>
+    <li><a href="#h-limit">數據限制</a></li>
+    <li><a href="#h-src">資料來源</a></li>
+  </ul>
+</nav>
+
+<header>
+  <p class="kicker">互動研究 · TAIWAN AIR QUALITY TRENDS</p>
+  <h1>台灣的空氣這十多年怎麼變？<br>自己動手查</h1>
+  <p class="lede">這頁不先下結論。把環境部（MOENV）與主計總處（DGBAS）2011–2025 年的官方年度數據做成可以操作的圖表：<strong>拖動年份、切換污染物、選你的縣市跟別的縣市比</strong>，變化多少、哪裡差最多，自己拉出來看。每個數字都標了來源與口徑，限制集中放在最後一節。</p>
+  <div class="meta">
+    <span>研究日期：2026 年 12 月 11 日</span>
+    <span>範圍：全台灣，含七大空氣品質區與 22 縣市</span>
+    <span>資料：環境部、主計總處、立法院預算評估等官方來源</span>
+  </div>
+  <div class="howto" aria-label="本頁可以做的操作">
+    <span><b>拖</b> 年份滑桿看每一年</span>
+    <span><b>點</b> 圖上圓點與長條看明細</span>
+    <span><b>選</b> 兩個縣市互相比較</span>
+    <span><b>切</b> 排序方式重排區域</span>
+    <span><b>疊</b> 火力發電量一起評價</span>
+    <span><b>查</b> 焚化廠在哪裡、周邊怎麼變</span>
+  </div>
+  <div class="card" style="margin-top:18px" aria-labelledby="h-coverage">
+    <h3 id="h-coverage" style="margin:0 0 8px;font-size:1.05rem;font-weight:900">涵蓋範圍：為什麼不是每張圖都從 2011 年開始？</h3>
+    <p style="margin:0 0 10px;font-size:.93rem">多數資料自 2011 年起；部分因監測或指標較晚開始，起點不同，簡述如下。</p>
+    <div class="tablewrap cov-wrap">
+      <table class="coverage">
+        <thead><tr><th>資料</th><th>起點</th><th>說明</th></tr></thead>
+        <tbody>
+          <tr><td>全國 PM10、SO<sub>2</sub>、NO<sub>2</sub>、CO</td><td><b>2011 年</b></td><td>已涵蓋。</td></tr>
+          <tr><td>全國 PM2.5</td><td>2013 年</td><td>2013 年才開始手動監測。</td></tr>
+          <tr><td>全國 O<sub>3</sub> 全時年均</td><td>2015 年</td><td>此口徑自 2015 年起。</td></tr>
+          <tr><td>年份探索滑桿</td><td>2013 年</td><td>受 PM2.5 起點限制。</td></tr>
+          <tr><td>AQI 分布</td><td>2017 年</td><td>2017 年才改用 AQI，舊制不可比。</td></tr>
+          <tr><td>各縣市 PM2.5</td><td><b>2013 年</b></td><td>同 PM2.5，2013 年起。</td></tr>
+          <tr><td>電廠／工業區周邊 PM2.5、PM10、SO₂、NO₂</td><td><b>2013 年</b></td><td>PM2.5 為手動站，其餘為自動站。</td></tr>
+          <tr><td>電廠／工業區周邊 AQI 年均</td><td>2020 年</td><td>新標準回溯至 2020 年，舊標準不接續。</td></tr>
+          <tr><td>焚化廠周邊 PM2.5</td><td><b>2013 年</b></td><td>同 PM2.5。</td></tr>
+          <tr><td>七大空品區各污染物</td><td>兩年對照</td><td>PM2.5：2018 vs 2024 年；其餘污染物：2022 vs 2024 年。</td></tr>
+          <tr><td>火力發電量</td><td>2017 年</td><td>分項資料自 2017 年起。</td></tr>
+          <tr><td>焚化廠名單與啟用年</td><td>1991 年起</td><td>設施資料，不受監測限制。</td></tr>
+          <tr><td>季節對照／逐月圖</td><td><b>2013 年</b></td><td>手動站月均，逐月齊全至 2026 年 9 月。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" style="margin-top:10px">缺少年份一律留空，不以不同口徑拼接。</p>
+  </div>
+</header>
+
+<!-- ============ 0. Year explorer ============ -->
+<section aria-labelledby="h-year">
+  <h2 id="h-year">先選一年：那一年的空氣長什麼樣？</h2>
+  <p class="sub">拖動滑桿（或按播放），下方六格會換成該年的全國年均值，並和前一年比一比。想看單一污染物的完整曲線，往下一節；想看你住的縣市，跳到第三節。</p>
+  <div class="card">
+    <div class="scrub">
+      <button type="button" class="playbtn" id="play-btn" aria-label="播放年份動畫">▶ 播放</button>
+      <input type="range" id="year-range" min="2013" max="2025" step="1" value="2025" aria-label="選擇年份" />
+      <div class="yr-big"><span id="year-big">2025</span><small>年 · 全國年均</small></div>
+    </div>
+    <div class="yeargrid" id="year-grid"></div>
+    <p class="note" style="margin-top:12px">滑桿自 2013 年起（PM2.5 起點）；2011–2012 年其他污染物見下一節數據表。缺值顯示「—」。</p>
+  </div>
+</section>
+
+<!-- ============ 1. Pollutant trends ============ -->
+<section aria-labelledby="h-trend">
+  <h2 id="h-trend">一、選一種污染物，看它的曲線</h2>
+  <p class="sub">切換污染物、點圖上的圓點看該年數值；也可以自選起訖年份，下方會即時算出這段期間變了多少。打開「標記政策年份」，2018 年空污法大修、2020 年防制計畫、2025 年新標準會以虛線標在圖上，讓你對照政策與曲線的時間關係——是巧合還是轉折，自己判斷。</p>
+  <div class="card">
+    <div class="controls">
+      <div class="ctl"><label id="lbl-pol">污染物</label><div class="seg" role="group" aria-labelledby="lbl-pol" id="tabs"></div></div>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label for="yr-from">起始年</label><select id="yr-from"></select></div>
+      <div class="ctl"><label for="yr-to">結束年</label><select id="yr-to"></select></div>
+      <label class="check"><input type="checkbox" id="policy-toggle" /> 標記政策年份</label>
+      <label class="check"><input type="checkbox" id="covid-toggle" checked /> 標記 Covid-19 期間（2020–2021）</label>
+    </div>
+    <div class="readout" aria-live="polite">
+      <span class="yr" id="ro-year">—</span>
+      <span class="val" id="ro-val">—</span>
+      <span class="delta" id="ro-delta"></span>
+    </div>
+    <div id="chartbox"></div>
+    <p class="note" id="range-out" aria-live="polite"></p>
+    <p class="note" id="series-note"></p>
+    <p class="note">圖中 Covid-19 陰影（2020–2021）只標示期間，不代表變化由疫情造成：台灣未實施大規模移動限制，環境部評估 2020 年的改善來自政策與天氣，而非疫情（見第七、八節）。本頁其他圖表（縣市、電廠與焚化廠周邊、發電量）也以相同陰影標出這兩年。</p>
+    <details class="data">
+      <summary>看完整數據表（2011–2025，點任一年可同步上方年份探索）</summary>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>年份</th><th>PM2.5 µg/m³</th><th>PM10 µg/m³</th><th>SO₂ ppb</th><th>NO₂ ppb</th><th>CO ppm</th><th>O₃ 全時 ppb</th></tr></thead>
+          <tbody id="full-table"></tbody>
+        </table>
+      </div>
+      <p class="note">來源：環境部「Table 1-3 Concentration of Air Pollutants」，並與環境部空氣品質管理頁及主計總處「空氣品質帳」交叉核對（2015–2024 完全一致）；O₃ 2015–2024 來自 DGBAS、2025 年 30.6 ppb 來自環境部。PM2.5 手動序列自 2013 年起。</p>
+    </details>
+  </div>
+
+  <div class="warnbox"><b>操作提示——怎麼讀這條曲線：</b>試著把起訖年設成 2022 → 2023，你會看到多項污染物不降反升；再拉長到十年尺度看方向。環境部把 2022 年的低點部分歸因於該年雨量異常多（降雨會洗除懸浮微粒），2023 年回升則與中南部風速低、降雨少有關。<b>單年變化有相當部分是天氣造成的</b>，這正是本頁讓你自選區間、而不是只給一個結論數字的原因。</div>
+
+  <div class="two-col" style="margin-top:16px">
+    <div class="mini">
+      <h3>臭氧有兩種數字，不能畫在同一條軸上</h3>
+      <p><b>全時年均</b>約 28–31 ppb（本頁曲線採用的口徑）；<b>每日最大 8 小時年均</b>約 52–58 ppb，2011 年 56.96 → 2025 年 52.28 ppb。兩者量級不同，引用前先確認你要的是哪一個。</p>
+      <p>為什麼其他污染物降、臭氧不降？頁面下方的政策與成因段落整理了幾種解釋（NO 滴定作用減弱、東亞背景臭氧上升等），你可以對照曲線自行檢視。</p>
+    </div>
+    <div class="mini">
+      <h3>自己對照：2025 年新標準 vs 實測</h3>
+      <div class="tablewrap">
+      <table>
+        <thead><tr><th>污染物</th><th>年均標準（2025/1/1 起）</th><th>2025 實測</th><th>WHO 2021 指引</th></tr></thead>
+        <tbody>
+          <tr><td>PM2.5</td><td>12 µg/m³</td><td>12.8</td><td>5 µg/m³</td></tr>
+          <tr><td>PM10</td><td>30 µg/m³</td><td>28.4</td><td>15 µg/m³</td></tr>
+          <tr><td>O₃（8 小時）</td><td>60 ppb</td><td>—</td><td>約 50 ppb</td></tr>
+          <tr><td>NO₂</td><td>30 ppb</td><td>8.77 ppb</td><td>約 5 ppb</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="note" style="margin-top:10px">PM2.5 年均標準於 2024 年 9 月 30 日由 15 收緊為 12 µg/m³。用上方滑桿把年份拉到 2025，再對照這張表，看哪些項目過了新標準、哪些還沒。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. AQI ============ -->
+<section aria-labelledby="h-aqi">
+  <h2 id="h-aqi">二、點一年，看那年的 AQI 分布</h2>
+  <p class="sub">長條是 AQI &gt; 100 的站日比例。點任一年看該年等級分布。本節自 2017 年起（AQI 上路年份，舊制 PSI 不可比）。</p>
+  <div class="card">
+    <div class="aqi-rows" id="aqi-rows" role="group" aria-label="選擇年份看 AQI 分布"></div>
+    <div aria-live="polite">
+      <p style="margin:16px 0 0"><b id="aqi-detail-title">—</b></p>
+      <div class="stackbar" id="aqi-stack" role="img" aria-label="所選年份 AQI 等級分布"></div>
+      <div class="legend" id="aqi-detail-legend"></div>
+    </div>
+    <p class="note">2025 年：環境部表示排除沙塵暴影響後 AQI ≤ 100 占逾 92%、AQI &gt; 150 僅 0.5%；年報未調整的計算值為 AQI &gt; 100 約 8.4%。PM2.5 紅色警戒站日數由 2019 年 146 天降至 2024 年 17 天（2021 年曾高達 177 天）。更早的脈絡：2014 年 AQI &gt; 100 為 26.2%（PM2.5 手動站基礎）；1994 年開徵空污費前，PSI &gt; 100 為 7.0%——指數不同，僅供量級參考。</p>
+    <details class="data">
+      <summary>各等級完整分布表（DGBAS 統計年報 Table 28）</summary>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>年份</th><th>站日數</th><th>良好 %</th><th>普通 %</th><th>101–150 %</th><th>151–200 %</th><th>201–300 %</th></tr></thead>
+          <tbody id="aqi-table"></tbody>
+        </table>
+      </div>
+      <p class="note">⚠️ 可比性警告：良好/普通的占比在 2020 年出現跳變（良好 47.9% → 35.1%），且年報推算的 2020 年 &gt;100 占比（13.0%）與空氣品質帳（10.1%）不一致。年報註明 2020 年起數據是依 2024 年 9 月 30 日修正的空氣品質標準回溯重算。本頁長條趨勢統一採用空氣品質帳的 &gt;100% 序列，分布明細採年報 Table 28，兩者口徑差異請留意。</p>
+    </details>
+  </div>
+</section>
+
+<!-- ============ 3. Counties ============ -->
+<section aria-labelledby="h-county">
+  <h2 id="h-county">三、選你的縣市，跟另一個比一比</h2>
+  <p class="sub">以各縣市境內手動測站平均，呈現 <b>2013–2025 年</b> PM2.5 變化（2013 年才開始監測）。選兩個縣市並排比較，看差距是拉大還是縮小。註：平鎮站 2015 年才增設，桃園市 2013–2014 年僅一站。</p>
+  <div class="card">
+    <div class="controls">
+      <div class="ctl"><label for="county-a">縣市 A</label><select id="county-a"></select></div>
+      <div class="ctl"><label for="county-b">縣市 B（比較對象）</label><select id="county-b"></select></div>
+    </div>
+    <div class="cmp-grid" id="cmp-grid"></div>
+    <div id="county-chart" style="margin-top:14px"></div>
+    <p class="note" id="county-chart-note">圖：兩縣市 PM2.5 年均逐年曲線（境內手動站平均），灰色虛線為全國手動站平均。點曲線上的點看該年兩縣市的數值與差距。</p>
+    <p class="vs-line" id="vs-line" aria-live="polite"></p>
+    <p class="note">注意事項：手動測站每 3 天採樣 1 次；縣市值 = 境內手動站年均之平均（與年報表 1-4 的官方縣市欄位算法相同，因各站僅公布至小數一位，彙整值與官方值可能差 0.1）。臺北市含陽明公園站、屏東縣含恆春站，兩站性質偏背景，選到這兩縣市時請同時看各站明細。全部縣市的逐年數值表在下方，點欄位標題可排序。</p>
+    <details class="data" open>
+      <summary>全部縣市逐年 PM2.5 一覽（點欄位排序）</summary>
+      <div class="tablewrap">
+        <table>
+          <thead><tr>
+            <th><button type="button" class="sortbtn" data-sort="name" style="all:unset;cursor:pointer;font:inherit;font-weight:700">縣市 ↕</button></th>
+            <th>空品區</th>
+            <th>2013</th><th>2014</th><th>2015</th><th>2016</th><th>2017</th><th>2018</th><th>2019</th><th>2020</th><th>2021</th><th>2022</th><th>2023</th><th>2024</th>
+            <th><button type="button" class="sortbtn" data-sort="v2025" style="all:unset;cursor:pointer;font:inherit;font-weight:700">2025 ↕</button></th>
+            <th><button type="button" class="sortbtn" data-sort="chg" style="all:unset;cursor:pointer;font:inherit;font-weight:700">2013→2025 ↕</button></th>
+            <th>手動測站（2025）</th>
+          </tr></thead>
+          <tbody id="county-table"></tbody>
+        </table>
+      </div>
+      <p class="note">來源：環境部《環境統計年報》104–115 年版細懸浮微粒手動監測結果表（104–106 年版為表 1-16、107 年版起為表 1-5）各站年平均，本頁依縣市彙整，2013–2025 年無缺年。空品區數據見第六節。</p>
+    </details>
+  </div>
+
+  <div class="two-col" style="margin-top:16px">
+    <div class="mini">
+      <h3>操作提示：先比同區，再比跨區</h3>
+      <p>試著先選「嘉義市 vs 臺南市」（同屬雲嘉南區），再選「嘉義市 vs 臺東縣」（跨區）：同區兩縣市的差距通常小於跨區差距——這暗示縣市空氣很大一部分由區域尺度的排放與氣象決定，而非單一縣市能獨力改變。你也可以反過來找例外：同區裡明顯比鄰居差的縣市（如高屏區內的高雄市），往往對應到在地工業或港區排放。</p>
+    </div>
+    <div class="mini">
+      <h3>我家附近的空氣，怎麼看？</h3>
+      <p>全國核心監測網共 77 站（一般 60、工業 5、交通 6 及其他類型），多數鄉鎮市區沒有自己的測站。看自己所在地的空氣品質時，應以<b>所屬空品區與最近的一般測站</b>為準——本節的縣市對照，就是多數人能對照到的最細官方尺度。</p>
+      <p>2017–2020 年間布建的約 1 萬個低成本感測器補足了測站之間的空缺，適合看即時相對變化，但<b>不是參考級量測</b>，不能與官方測站的年均值直接比較（見第九節限制）。</p>
+      <p>即時 AQI 與逐時歷史資料可查環境部台灣空氣品質監測網（airtw.moenv.gov.tw），連結見下方資料來源。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. Power plants & industrial areas ============ -->
+<section aria-labelledby="h-plant">
+  <h2 id="h-plant">四、火力電廠與工業區附近，空氣怎麼變？</h2>
+  <p class="sub">選一組周邊群組、切換污染物，看附近測站的年均變化，並與全國平均對照：PM2.5、PM10、SO<sub>2</sub>、NO<sub>2</sub> 為 2013–2025 年，AQI 年均為 2020–2025 年（新標準回溯，見圖下說明）。周邊濃度受區域排放與氣象影響，不等於單一設施的貢獻。後半再疊加火力發電量與季節對照。</p>
+  <div class="card">
+    <div class="controls">
+      <div class="ctl"><label id="lbl-plant-pol">污染物</label>
+        <div class="seg" role="group" aria-labelledby="lbl-plant-pol" id="plant-pol">
+          <button type="button" data-pp="pm25" aria-pressed="true">PM2.5</button>
+          <button type="button" data-pp="pm10" aria-pressed="false">PM10</button>
+          <button type="button" data-pp="so2" aria-pressed="false">SO₂</button>
+          <button type="button" data-pp="no2" aria-pressed="false">NO₂</button>
+          <button type="button" data-pp="aqi" aria-pressed="false">AQI 年均</button>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label id="lbl-plant">污染源周邊群組</label><div class="seg" role="group" aria-labelledby="lbl-plant" id="plant-tabs"></div></div>
+    </div>
+    <p id="plant-desc" style="margin:4px 0 10px;font-size:.94rem"></p>
+    <p id="plant-pol-summary" style="margin:0 0 6px;font-size:.94rem" aria-live="polite"></p>
+    <p class="note" id="plant-pol-note" style="margin:0 0 10px"></p>
+    <div class="controls"><div class="ctl"><label>顯示測站（點選開關）</label><div class="seg" id="plant-stations"></div></div></div>
+    <div class="readout" aria-live="polite"><span class="yr" id="plant-ro">—</span></div>
+    <div id="plant-chart"></div>
+    <div id="plant-table-wrap"></div>
+    <p class="note">測站選取原則：該群組地理周邊的測站。PM2.5 用手動測站（每 3 天採樣 1 次）；台中電廠所在的龍井、六輕所在的麥寮、林口電廠所在的林口、興達電廠所在的永安本身沒有手動站，最近的手動站在鄰近鄉鎮市區，圖說中已逐組註明。PM10、SO<sub>2</sub>、NO<sub>2</sub> 與 AQI 用一般自動測站，切換時會多出就在設施旁邊的自動站（沙鹿、崙背、林園、林口）；逐時資料可至台灣空氣品質監測網查詢。</p>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3 style="margin:0 0 8px;font-size:1.15rem;font-weight:900">加上發電量一起看：火力發電變多還是變少？</h3>
+    <p style="margin:0 0 12px;font-size:.94rem">選發電量序列與全國 PM2.5 同圖對照（2017 年起）。2017–2025 年火力總量未降，PM2.5 卻降三成，主因是燃煤占比下降與每度電排放降低。陰影為 Covid-19 期間（2020–2021）。</p>
+    <div class="controls">
+      <div class="ctl"><label id="lbl-gen">發電量序列（台電系統，億度）</label><div class="seg" role="group" aria-labelledby="lbl-gen" id="gen-tabs"></div></div>
+    </div>
+    <div class="readout" aria-live="polite"><span class="yr" id="gen-ro">點任一條線上的圓點，看該年的發電量與 PM2.5</span></div>
+    <div id="gen-chart"></div>
+    <p class="note" id="gen-note"></p>
+    <div class="yeargrid">
+      <div class="ycell"><div class="n">火力發電量總計（台電系統）</div><div class="v">2,052 <small>億度 · 2025 年</small></div><div class="d flat">2017 年 1,908 億度 → +7.6%；同期全國 PM2.5 −30%</div></div>
+      <div class="ycell"><div class="n">燃煤 → 燃氣（燃料結構）</div><div class="v">672 / 1,346 <small>億度 · 2025 年</small></div><div class="d flat">燃煤較 2017 年 −26%，燃氣 +51%</div></div>
+      <div class="ycell"><div class="n">台電火力電廠空污排放總量</div><div class="v">33,675 <small>公噸 · 2025 年</small></div><div class="d flat">2016 年 106,912 公噸 → −69%</div></div>
+    </div>
+    <div class="warnbox"><b>怎麼用發電量評價？三個對照：</b>（1）<b>看總量</b>——火力總發電量 2017→2025 年增加 7.6%，同期 PM2.5 −30%，所以「少發電」不是改善的原因。（2）<b>看結構</b>——燃煤 −26%、燃氣 +51%，單位發電量排放較低的燃氣取代燃煤。（3）<b>看排放</b>——台電火力電廠空污排放總量 2016→2025 年減少 69%，防制設備升級與環保調度讓每度電變乾淨。但要注意尺度：這是<b>全國</b>發電量對照<b>全國</b>濃度；單一電廠周邊的變化，要看上方各群組與下方台中電廠個案。</div>
+    <details class="data">
+      <summary>發電量數據表（台電系統，億度）</summary>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>項目</th><th>2017</th><th>2018</th><th>2019</th><th>2020</th><th>2021</th><th>2022</th><th>2023</th><th>2024</th><th>2025</th></tr></thead>
+          <tbody id="gen-table"></tbody>
+        </table>
+      </div>
+      <p class="note">* 2023–2025 年分項為依台電／經濟部公布之發電占比 × 當年總發購電量推算（總量：2023 年 2,455 億度、2024 年 2,514 億度、2025 年 2,524 億度）；2024 年火力總量與燃油因來源占比口徑不一致，未列。口徑：台電系統發購電量，含向民營電廠購電，不含汽電共生與自用發電；燃油僅計台電自有機組（民營購電未公布燃油分項）。2017–2022 年絕對值來源：立法院預算評估引台電「歷年淨發購電量」。</p>
+    </details>
+  </div>
+
+  <div class="two-col" style="margin-top:16px">
+    <div class="mini">
+      <h3>個案：台中電廠——單一電廠的發電量真的降了</h3>
+      <p>全國火力總量沒降，但單一電廠可以降。台電公布：台中電廠發電量由 2018 年 <b>372 億度</b>降至 2024 年 <b>272 億度</b>（−27%）；用煤量 2025 年較 2016 年減少 673 萬噸（−38%），空污排放量 2025 年較 2016 年減少 <b>81%</b>（經濟部）；空品不良期間執行環保降載，2018–2025 年累計逾 3,600 次。</p>
+      <p>對照上方群組的周邊測站：彰化站 PM2.5 由 2018 年 21.3 降至 2025 年 14.9 µg/m³（−30%）、忠明站 20.1 → 13.9。兩邊同向，但周邊濃度降幅明顯小於電廠排放降幅——區域其他排放源、氣象與境外傳輸稀釋了單一電廠的效果，這正是「周邊濃度 ≠ 單一設施貢獻」的實例。</p>
+    </div>
+    <div class="mini">
+      <h3>季節對照：發電高峰在夏天，空污高峰在冬天</h3>
+      <div class="big-season">
+        <div class="season winter"><div class="m">空污季 · 10 月–翌年 3 月</div><div class="n">20.8 <small>µg/m³</small></div><div class="note">2013–2025 年該季全部月份平均（78 個月）</div></div>
+        <div class="season summer"><div class="m">非空污季 · 4–9 月</div><div class="n">13.3 <small>µg/m³</small></div><div class="note">2013–2025 年該季全部月份平均（78 個月），空污季約為其 1.6 倍</div></div>
+      </div>
+      <p>用電與發電的高峰在夏季：2026 年台電系統購發電量 8 月為 242 億度、2 月僅 166 億度（經濟部統計處，台電資料），相差約 1.46 倍——<b>發電量最高的季節，空氣反而最好</b>。中火的運轉限制則反過來在空污季收緊：2020 年起空污季燃煤機組最多運轉 7 部、並以 6 部滿載的發電量為上限（非空污季上限較寬）；台中電廠 2018 年降載 368 次、減發 29.95 億度，2019 年 462 次、減發 66.41 億度。</p>
+      <p>讀法：季節差異主要由季風、擴散條件與境外傳輸決定，發電量是次要因素；空污季降載改變的是該季的排放強度，而不是季節型態本身（與第七節對照看）。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4b. Waste incinerators ============ -->
+<section aria-labelledby="h-incin">
+  <h2 id="h-incin">五、垃圾焚化廠在哪裡？周邊空氣怎麼變？</h2>
+  <p class="sub">焚化廠分散在 16 縣市，全台 25 座營運中、合計 24,950 噸／日。名單自 1991 年起，周邊 PM2.5 為 2013–2025 年。周邊濃度為區域整體結果，不能直接視為單一焚化廠的貢獻。</p>
+
+  <div class="card">
+    <h3 style="margin:0 0 6px;font-size:1.12rem;font-weight:900">分布總覽：哪個縣市最多？哪裡沒有？</h3>
+    <p style="margin:0;font-size:.94rem">焚化廠是「一縣市一廠」政策的產物，但最後沒有每個縣市都蓋成。高雄市最多（4 座），臺北市、新北市、臺中市各 3 座；南投縣、雲林縣、花蓮縣與離島三縣市沒有營運中的大型焚化廠，垃圾需跨縣市代燒或以其他方式處理。點下方完整名單可以逐廠查所在區、設計量與啟用年。</p>
+    <div class="dist-grid" aria-label="焚化廠分布摘要">
+      <div class="dist-box"><h4>北北基 · 7 座</h4><div class="cnt">8,400 <small>噸／日</small></div><p>基隆天外天；臺北內湖、木柵、北投；新北新店、樹林、八里。全台最密集，多設於都會邊緣山區或河濱。</p></div>
+      <div class="dist-box"><h4>桃竹苗 · 3 座</h4><div class="cnt">2,750 <small>噸／日</small></div><p>桃園中壢、新竹市、苗栗竹南。桃園另有觀音生質能中心（2021 年後新設施，不在本節 25 座傳統名單內）。</p></div>
+      <div class="dist-box"><h4>中彰 · 4 座</h4><div class="cnt">3,600 <small>噸／日</small></div><p>臺中文山（南屯）、后里、烏日；彰化溪州。臺中 3 座與台中電廠同屬中部空品區，排放源疊加。</p></div>
+      <div class="dist-box"><h4>嘉南 · 4 座</h4><div class="cnt">3,000 <small>噸／日</small></div><p>嘉義市、嘉義縣鹿草；臺南城西、永康。雲林林內廠完工未營運，雲林垃圾長期需外縣市協助處理。</p></div>
+      <div class="dist-box"><h4>高屏 · 5 座</h4><div class="cnt">6,300 <small>噸／日</small></div><p>高雄中區、南區、仁武、岡山；屏東崁頂。與石化、鋼鐵、港區同區，是全台燃燒源最密集的一帶。</p></div>
+      <div class="dist-box"><h4>東部 · 2 座</h4><div class="cnt">900 <small>噸／日</small></div><p>宜蘭利澤、臺東。臺東廠 2005 年完工後閒置多年，2023 年 2 月 2 日才正式營運；花蓮縣無焚化廠。</p></div>
+    </div>
+    <div class="incin-stats">
+      <div class="ycell"><div class="n">營運中大型焚化廠</div><div class="v">25 <small>座 · 16 縣市</small></div><div class="d flat">另有雲林林內 1 座完工未營運</div></div>
+      <div class="ycell"><div class="n">設計處理量合計</div><div class="v">24,950 <small>噸／日</small></div><div class="d flat">最大：北投、南區各 1,800 噸／日；最小：嘉義市、臺東各 300 噸／日</div></div>
+      <div class="ycell"><div class="n">每年實際焚化量</div><div class="v">630–650 <small>萬公噸／年</small></div><div class="d flat">環境部環境管理署統計；產出底渣約 100 萬公噸／年</div></div>
+    </div>
+    <details class="data" open>
+      <summary>完整名單：25 座營運中焚化廠所在地（＋1 座未營運）</summary>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>焚化廠</th><th>所在地</th><th>設計量 噸／日</th><th>啟用</th><th>附近手動測站（本頁對照用）</th></tr></thead>
+          <tbody>
+            <tr><td><b>基隆天外天</b></td><td>基隆市信義區</td><td>600</td><td>2005</td><td>基隆</td></tr>
+            <tr><td><b>臺北內湖</b></td><td>臺北市內湖區</td><td>900</td><td>1991</td><td>士林、萬華</td></tr>
+            <tr><td><b>臺北木柵</b></td><td>臺北市文山區</td><td>1,500</td><td>1994</td><td>萬華、士林</td></tr>
+            <tr><td><b>臺北北投</b></td><td>臺北市北投區</td><td>1,800</td><td>1999</td><td>士林、陽明</td></tr>
+            <tr><td><b>新北新店</b></td><td>新北市新店區</td><td>900</td><td>1994</td><td>板橋、萬華</td></tr>
+            <tr><td><b>新北樹林</b></td><td>新北市樹林區</td><td>1,350</td><td>1995</td><td>板橋</td></tr>
+            <tr><td><b>新北八里</b></td><td>新北市八里區</td><td>1,350</td><td>2001</td><td>板橋、士林</td></tr>
+            <tr><td><b>桃園中壢（欣榮）</b></td><td>桃園市中壢區</td><td>1,350</td><td>2001</td><td>桃園、平鎮</td></tr>
+            <tr><td><b>新竹市</b></td><td>新竹市北區</td><td>900</td><td>2000</td><td>新竹</td></tr>
+            <tr><td><b>苗栗竹南</b></td><td>苗栗縣竹南鎮</td><td>500</td><td>2008</td><td>苗栗、三義</td></tr>
+            <tr><td><b>臺中文山</b></td><td>臺中市南屯區</td><td>900</td><td>1995</td><td>忠明</td></tr>
+            <tr><td><b>臺中后里</b></td><td>臺中市后里區</td><td>900</td><td>2000</td><td>豐原</td></tr>
+            <tr><td><b>臺中烏日</b></td><td>臺中市烏日區</td><td>900</td><td>2004</td><td>忠明、彰化</td></tr>
+            <tr><td><b>彰化溪州</b></td><td>彰化縣溪州鄉</td><td>900</td><td>2000</td><td>彰化</td></tr>
+            <tr><td><b>嘉義市</b></td><td>嘉義市西區</td><td>300</td><td>1998</td><td>嘉義</td></tr>
+            <tr><td><b>嘉義縣鹿草</b></td><td>嘉義縣鹿草鄉</td><td>900</td><td>2001</td><td>朴子、嘉義</td></tr>
+            <tr><td><b>臺南城西</b></td><td>臺南市安南區</td><td>900</td><td>1999</td><td>臺南</td></tr>
+            <tr><td><b>臺南永康</b></td><td>臺南市永康區</td><td>900</td><td>2007</td><td>臺南、新營</td></tr>
+            <tr><td><b>高雄中區</b></td><td>高雄市三民區</td><td>900</td><td>1999</td><td>前金</td></tr>
+            <tr><td><b>高雄仁武</b></td><td>高雄市仁武區</td><td>1,350</td><td>1999</td><td>前金</td></tr>
+            <tr><td><b>高雄南區</b></td><td>高雄市小港區</td><td>1,800</td><td>1999</td><td>前金、美濃</td></tr>
+            <tr><td><b>高雄岡山</b></td><td>高雄市岡山區</td><td>1,350</td><td>2001</td><td>前金、臺南</td></tr>
+            <tr><td><b>屏東崁頂</b></td><td>屏東縣崁頂鄉</td><td>900</td><td>2000</td><td>屏東</td></tr>
+            <tr><td><b>宜蘭利澤</b></td><td>宜蘭縣五結鄉</td><td>600</td><td>2005</td><td>宜蘭</td></tr>
+            <tr><td><b>臺東</b></td><td>臺東縣臺東市</td><td>300</td><td>2023*</td><td>臺東</td></tr>
+            <tr><td>雲林林內（未營運）</td><td>雲林縣林內鄉</td><td>600</td><td>2005 完工</td><td>斗六（僅供對照，該廠未燒）</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">* 臺東廠 2005 年完工、長期未啟用，2023 年 2 月 2 日正式營運，故其「周邊變化」不能用 2013 年作起點直接解讀——臺東站 2013–2022 年的數值是在焚化廠未運轉時量到的。地址與營運型態以環境部環境管理署焚化廠基本資料（FAC_S_01）與焚化再生粒料系統（RAMS）的 24 座清單為準，臺東廠與設計量、坐標以環境部／臺東縣資料補入；新竹縣竹北新廠（500 噸／日，2021 年興建）尚未列入環境統計年報的長期序列，本表未計入 25 座之內，待其正式營運資料齊全後再補。</p>
+    </details>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3 style="margin:0 0 8px;font-size:1.12rem;font-weight:900">周邊空氣怎麼變？選一組焚化廠群聚看</h3>
+    <p style="margin:0 0 12px;font-size:.94rem">操作和上一節相同：切換群組、逐站開關、點曲線看數值。和電廠不同的是，焚化廠單廠規模小得多（一座中型焚化廠日燒 900 噸，約為一座大型燃煤機組日燒煤量的零頭），而且分散在市區——所以先看一個重點對照：<b>焚化廠最密集的北北基（7 座），周邊 PM2.5 反而是全台偏低的一群</b>；焚化廠同樣不少的高屏（5 座），周邊卻偏高。這暗示周邊濃度主要還是由區域背景、工業與交通決定，焚化廠不是 PM2.5 年均的主導因子——但這不代表焚化廠沒有其他污染疑慮（見下方說明）。</p>
+    <div class="controls">
+      <div class="ctl"><label id="lbl-incin">焚化廠周邊群組</label><div class="seg" role="group" aria-labelledby="lbl-incin" id="incin-tabs"></div></div>
+    </div>
+    <p id="incin-desc" style="margin:4px 0 10px;font-size:.94rem"></p>
+    <div class="controls"><div class="ctl"><label>顯示測站（點選開關）</label><div class="seg" id="incin-stations"></div></div></div>
+    <div class="readout" aria-live="polite"><span class="yr" id="incin-ro">—</span></div>
+    <div id="incin-chart"></div>
+    <div id="incin-table-wrap"></div>
+    <p class="note">測站選取原則與上一節相同：焚化廠所在縣市及鄰近的手動測站（每 3 天採樣 1 次，環境統計年報表 1-5）。多數焚化廠所在鄉鎮市區本身沒有手動站（例如八里、樹林、溪州、崁頂、利澤），只能以同縣市或鄰近測站代表，距離可達 5–20 公里；自動站的逐時資料可至台灣空氣品質監測網查詢。序列自 2013 年起、無缺年；平鎮站 2015 年才增設，其曲線自 2015 年開始。</p>
+  </div>
+
+  <div class="two-col" style="margin-top:16px">
+    <div class="mini">
+      <h3>為什麼只看 PM2.5 會漏掉焚化廠的重點？</h3>
+      <p>焚化廠的公眾疑慮主要不在 PM2.5 總量，而在<b>戴奧辛、鹽酸氣、重金屬（鉛、鎘、汞）與異味</b>——這些不是本頁年均 PM2.5 曲線能回答的。焚化廠煙囪排放受《廢棄物焚化爐空氣污染物排放標準》管制，並有連續自動監測（CEMS）與定期戴奧辛檢測，數據在各廠與環境部焚化廠營運管理資訊系統公開，和一般測站的年均濃度是兩套不同的證據。</p>
+      <p>正確的讀法是分工：<b>本節曲線</b>看「周邊居民整體暴露的 PM2.5 背景怎麼變」；<b>煙囪排放與戴奧辛檢測</b>看「這座廠本身排了什麼」。把周邊 PM2.5 下降解讀成「焚化廠變乾淨」、或把周邊 PM2.5 上升歸咎於焚化廠，都是超出數據能說的話。</p>
+    </div>
+    <div class="mini">
+      <h3>和電廠、工業區疊在一起看</h3>
+      <p>很多焚化廠不是孤立的：高雄 4 座與石化、鋼鐵、港區同在高屏空品區；臺中 3 座與台中電廠同在中部空品區；桃園中壢廠就位在中壢工業區內。當你切到第四節的「高雄石化・鋼鐵周邊」和本節的「高屏焚化廠周邊」，會看到幾乎同一組測站（前金、美濃、屏東）——<b>同一個測站的數字，同時被拿來對照好幾種污染源</b>，這正是為什麼本頁一再提醒不能單一歸因：要拆出個別貢獻，需要排放清冊與擴散模式，不是看周邊曲線就能分帳。</p>
+      <p>規模感：25 座焚化廠合計日燒約 2.5 萬噸垃圾；台中電廠一廠在 2018 年的用煤量約為每日 4 萬噸量級。兩者不是同一個量級的 PM2.5 來源，但焚化廠離住宅近得多，暴露的「距離」感受完全不同。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6. Regions ============ -->
+<section aria-labelledby="h-region">
+  <h2 id="h-region">六、七大空品區：換個排法看</h2>
+  <p class="sub">不只 PM2.5：切換污染物，看七大空品區的年均濃度排序怎麼換。灰條 = 較早年、彩條 = 2024 年；對照年份因污染物而異（PM2.5 為 2018 vs 2024 年，其餘為 2022 vs 2024 年），逐列標示。也可切換排序，看濃度高低或變化幅度。</p>
+  <div class="card">
+    <div class="controls">
+      <div class="ctl"><label id="lbl-zpol">污染物</label>
+        <div class="seg" role="group" aria-labelledby="lbl-zpol" id="zone-pol">
+          <button type="button" data-zp="pm25" aria-pressed="true">PM2.5</button>
+          <button type="button" data-zp="pm10" aria-pressed="false">PM10</button>
+          <button type="button" data-zp="o3" aria-pressed="false">O₃ 臭氧</button>
+          <button type="button" data-zp="no2" aria-pressed="false">NO₂</button>
+          <button type="button" data-zp="so2" aria-pressed="false">SO₂</button>
+          <button type="button" data-zp="co" aria-pressed="false">CO</button>
+        </div>
+      </div>
+      <div class="ctl"><label id="lbl-zsort">排序方式</label>
+        <div class="seg" role="group" aria-labelledby="lbl-zsort" id="zone-sort">
+          <button type="button" data-zs="worst" aria-pressed="true">2024 濃度高→低</button>
+          <button type="button" data-zs="improve" aria-pressed="false">改善幅度大→小</button>
+          <button type="button" data-zs="clean" aria-pressed="false">2024 濃度低→高</button>
+        </div>
+      </div>
+    </div>
+    <div id="zones"></div>
+    <p class="note" id="zone-note"></p>
+  </div>
+
+  <div class="mini" style="margin-top:16px">
+    <h3>為什麼西部平原南部段比較差？幾個可檢驗的說法</h3>
+    <ul class="tight">
+      <li><b>地形與氣象：</b>中央山脈擋住東北季風，西部平原位在背風側，冬季風弱、雨少，污染物容易累積——可用第七節的冬夏對比與各區排序交叉檢視。</li>
+      <li><b>排放密度：</b>重工業與石化聚落集中在南部（高雄鋼鐵、石化與港區、雲林麥寮），中部有台中燃煤電廠——對照第三節縣市表，看工業縣市是否系統性地高於同區鄰居。</li>
+      <li><b>境外傳輸：</b>冬季季風帶來境外污染，全島受影響，但在西南部進一步累積。</li>
+      <li><b>東部的條件：</b>山脈屏障加上重工業少，宜蘭、花東 PM2.5 約 7–9 µg/m³。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 7. Seasons & drivers ============ -->
+<section aria-labelledby="h-season">
+  <h2 id="h-season">七、季節與成因：自己對照月份與來源</h2>
+  <p class="sub">先看逐月折線圖（2013–2026 年）：切換或播放年份，看一整年的高低起伏、長期下移的幅度與農曆新年落在哪個月；再對照冬夏差異與境外／本地來源。</p>
+  <div class="card" style="margin-bottom:16px">
+    <h3 style="margin:0 0 6px;font-size:1.12rem;font-weight:900">逐月折線圖：一年裡哪幾個月最髒？</h3>
+    <p style="margin:0 0 12px;font-size:.94rem">橫軸是月份，縱軸是全國 PM2.5 <b>手動測站</b>月均，涵蓋 <b>2013–2026 年</b>逐月資料。用按鈕或滑桿切換年份，或按「播放」讓年份自動輪替：早期年份（如 2013 年 12 月 36.8 µg/m³）與近年同月對照，季節型態還在，但整條曲線明顯下移。紅色標示是該年<b>農曆新年所在的月份</b>——過年期間工廠停工、車流改變，常被拿來討論「放假是否讓空氣變好」；但 1–2 月本來就是空污季高點，單看新年那個月不能下結論，請對照前後月份與另一年的同月一起看。</p>
+    <div class="controls">
+      <div class="ctl"><label id="lbl-month-yr">年份</label><div class="seg" role="group" aria-labelledby="lbl-month-yr" id="month-tabs"></div></div>
+    </div>
+    <div class="scrub">
+      <button type="button" class="playbtn" id="month-play" aria-label="自動播放年份輪替">▶ 播放</button>
+      <button type="button" class="playbtn" id="month-prev" aria-label="上一年" style="background:var(--surface2);color:var(--ink);border-color:var(--line)">‹</button>
+      <input type="range" id="month-range" min="2013" max="2026" step="1" value="2026" aria-label="選擇年份" />
+      <button type="button" class="playbtn" id="month-next" aria-label="下一年" style="background:var(--surface2);color:var(--ink);border-color:var(--line)">›</button>
+      <div class="yr-big"><span id="month-big">2026</span><small>年 · 全國月均</small></div>
+    </div>
+    <div class="readout" aria-live="polite"><span class="yr" id="month-ro">—</span></div>
+    <div id="month-chart"></div>
+    <p class="note" id="month-summary"></p>
+    <p class="note">口徑：本圖為<b>手動測站</b>（30 站，2015 年起 31 站）全國月均，來源為環境部統計查詢網「空氣污染物濃度_監測資料」，與本頁第一節的全國 PM2.5 年均同一序列——各年逐月值平均即約等於該年年均。涵蓋：2013 年 1 月至 2026 年 9 月逐月齊全；2026 年 10–12 月尚未發布，留空不補值。手動測站每 3 天採樣 1 次，月均為當月各採樣日的平均。</p>
+    <details class="data">
+      <summary>逐月數據表（全國 PM2.5 手動測站月均，µg/m³）</summary>
+      <div class="legend" style="margin:0 0 8px" aria-label="逐月數據表標示說明">
+        <span><i style="background:var(--red-bg);box-shadow:inset 0 0 0 1px var(--red)"></i>該年最高月</span>
+        <span><i style="background:#dff3ee;box-shadow:inset 0 0 0 1px var(--teal)"></i>該年最低月</span>
+        <span>同值並列時會一併標示；2026 年僅在已取得的 1–9 月內比較</span>
+      </div>
+      <div class="tablewrap">
+        <table id="month-table">
+          <thead><tr><th>年份</th><th>1月</th><th>2月</th><th>3月</th><th>4月</th><th>5月</th><th>6月</th><th>7月</th><th>8月</th><th>9月</th><th>10月</th><th>11月</th><th>12月</th><th>農曆新年</th></tr></thead>
+          <tbody>
+            <tr><td><b>2013</b></td><td>31.5</td><td>30.7</td><td>30.2</td><td>30.0</td><td>15.6</td><td>16.1</td><td>11.7</td><td>11.7</td><td>18.9</td><td>23.5</td><td>32.6</td><td>36.8</td><td>2 月（2/10）</td></tr>
+            <tr><td><b>2014</b></td><td>37.3</td><td>24.4</td><td>33.3</td><td>28.4</td><td>16.1</td><td>15.0</td><td>13.3</td><td>12.8</td><td>17.8</td><td>24.6</td><td>27.7</td><td>31.1</td><td>1 月（1/31）</td></tr>
+            <tr><td><b>2015</b></td><td>34.0</td><td>37.9</td><td>26.4</td><td>22.4</td><td>15.3</td><td>12.3</td><td>15.2</td><td>12.9</td><td>18.4</td><td>21.7</td><td>24.1</td><td>25.3</td><td>2 月（2/19）</td></tr>
+            <tr><td><b>2016</b></td><td>26.0</td><td>28.0</td><td>29.8</td><td>25.9</td><td>17.3</td><td>10.2</td><td>12.4</td><td>15.3</td><td>12.4</td><td>16.9</td><td>21.7</td><td>24.2</td><td>2 月（2/8）</td></tr>
+            <tr><td><b>2017</b></td><td>22.4</td><td>26.3</td><td>26.4</td><td>24.3</td><td>16.2</td><td>10.2</td><td>10.9</td><td>13.1</td><td>17.0</td><td>16.4</td><td>16.1</td><td>21.2</td><td>1 月（1/28）</td></tr>
+            <tr><td><b>2018</b></td><td>18.3</td><td>27.1</td><td>25.8</td><td>22.5</td><td>15.0</td><td>12.7</td><td>11.7</td><td>10.8</td><td>14.4</td><td>16.6</td><td>17.7</td><td>18.1</td><td>2 月（2/16）</td></tr>
+            <tr><td><b>2019</b></td><td>21.5</td><td>20.7</td><td>21.9</td><td>18.4</td><td>15.1</td><td>8.4</td><td>9.9</td><td>11.5</td><td>13.1</td><td>21.5</td><td>17.1</td><td>15.9</td><td>2 月（2/5）</td></tr>
+            <tr><td><b>2020</b></td><td>23.4</td><td>20.2</td><td>19.4</td><td>18.0</td><td>10.3</td><td>7.4</td><td>7.3</td><td>9.6</td><td>12.7</td><td>13.1</td><td>13.9</td><td>13.4</td><td>1 月（1/25）</td></tr>
+            <tr><td><b>2021</b></td><td>20.0</td><td>22.8</td><td>23.3</td><td>17.0</td><td>11.9</td><td>7.7</td><td>8.6</td><td>8.4</td><td>11.1</td><td>11.3</td><td>14.0</td><td>16.1</td><td>2 月（2/12）</td></tr>
+            <tr><td><b>2022</b></td><td>17.0</td><td>13.0</td><td>20.7</td><td>14.2</td><td>9.0</td><td>7.3</td><td>8.4</td><td>8.7</td><td>13.9</td><td>11.7</td><td>14.7</td><td>10.9</td><td>2 月（2/1）</td></tr>
+            <tr><td><b>2023</b></td><td>18.7</td><td>18.5</td><td>16.9</td><td>18.4</td><td>15.4</td><td>9.4</td><td>8.3</td><td>8.9</td><td>10.4</td><td>13.6</td><td>13.4</td><td>13.1</td><td>1 月（1/22）</td></tr>
+            <tr><td><b>2024</b></td><td>20.8</td><td>15.1</td><td>18.1</td><td>15.6</td><td>12.1</td><td>7.7</td><td>7.0</td><td>10.0</td><td>9.0</td><td>9.9</td><td>11.3</td><td>14.9</td><td>2 月（2/10）</td></tr>
+            <tr><td><b>2025</b></td><td>19.0</td><td>18.0</td><td>16.6</td><td>16.7</td><td>12.2</td><td>7.1</td><td>8.3</td><td>8.1</td><td>9.0</td><td>10.9</td><td>12.3</td><td>15.1</td><td>1 月（1/29）</td></tr>
+            <tr><td><b>2026</b></td><td>16.0</td><td>15.7</td><td>14.1</td><td>14.4</td><td>11.6</td><td>8.4</td><td>8.2</td><td>8.6</td><td>10.6</td><td>—</td><td>—</td><td>—</td><td>2 月（2/17）</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">紅底為該年最高月、綠底為該年最低月（2026 年僅就 1–9 月比較）。「—」為尚未發布（2026 年 10–12 月），本頁不補值。來源：環境部統計查詢網「空氣污染物濃度_監測資料」手動 PM2.5 全國（總計）逐月值。</p>
+    </details>
+  </div>
+  <div class="card" style="margin-bottom:16px">
+    <h3 style="margin:0 0 6px;font-size:1.12rem;font-weight:900">各年的冬夏落差有變小嗎？看振幅與全年標準差</h3>
+    <p style="margin:0 0 12px;font-size:.94rem">用上方逐月圖同一份資料，逐年算兩個數字：<b>振幅</b>（該年最高月 − 最低月）和<b>全年標準差</b>（該年 12 個月月均的離散程度）。季節落差還在，但整年被壓平了：<b>振幅由 2013 年 25.1 降至 2025 年 11.9 µg/m³（−52.6%），標準差由 8.54 降至 4.02（−52.9%）</b>。最高月降得比最低月多（36.8 → 19.0，−48.4%；最低月 11.7 → 7.1，−39.3%），所以不只是整體變乾淨，高低差本身也在縮小；但最高月仍多落在 1–3 月、最低月仍多落在 6–8 月，季節型態沒有消失。</p>
+    <div class="readout" aria-live="polite"><span class="yr" id="amp-ro">點任一條線上的圓點，看該年的最高月、最低月、振幅與標準差</span></div>
+    <div id="amp-chart"></div>
+    <div class="legend" aria-label="振幅圖圖例">
+      <span><i style="background:var(--red)"></i>振幅（最高月 − 最低月）</span>
+      <span><i style="background:var(--teal)"></i>全年標準差</span>
+      <span>陰影為 Covid-19 期間（2020–2021），僅標示期間</span>
+    </div>
+    <div class="tablewrap" style="margin-top:14px">
+      <table>
+        <thead><tr><th>年份</th><th>最高月</th><th>最低月</th><th>振幅 µg/m³</th><th>全年標準差 µg/m³</th></tr></thead>
+        <tbody>
+          <tr><td><b>2013</b></td><td>12 月 · 36.8</td><td>7 月 · 11.7</td><td>25.1</td><td>8.54</td></tr>
+          <tr><td><b>2014</b></td><td>1 月 · 37.3</td><td>8 月 · 12.8</td><td>24.5</td><td>7.99</td></tr>
+          <tr><td><b>2015</b></td><td>2 月 · 37.9</td><td>6 月 · 12.3</td><td>25.6</td><td>7.71</td></tr>
+          <tr><td><b>2016</b></td><td>3 月 · 29.8</td><td>6 月 · 10.2</td><td>19.6</td><td>6.47</td></tr>
+          <tr><td><b>2017</b></td><td>3 月 · 26.4</td><td>6 月 · 10.2</td><td>16.2</td><td>5.42</td></tr>
+          <tr><td><b>2018</b></td><td>2 月 · 27.1</td><td>8 月 · 10.8</td><td>16.3</td><td>5.04</td></tr>
+          <tr><td><b>2019</b></td><td>3 月 · 21.9</td><td>6 月 · 8.4</td><td>13.5</td><td>4.55</td></tr>
+          <tr><td><b>2020</b></td><td>1 月 · 23.4</td><td>7 月 · 7.3</td><td>16.1</td><td>4.97</td></tr>
+          <tr><td><b>2021</b></td><td>3 月 · 23.3</td><td>6 月 · 7.7</td><td>15.6</td><td>5.26</td></tr>
+          <tr><td><b>2022</b></td><td>3 月 · 20.7</td><td>6 月 · 7.3</td><td>13.4</td><td>3.78</td></tr>
+          <tr><td><b>2023</b></td><td>1 月 · 18.7</td><td>7 月 · 8.3</td><td>10.4</td><td>3.71</td></tr>
+          <tr><td><b>2024</b></td><td>1 月 · 20.8</td><td>7 月 · 7.0</td><td>13.8</td><td>4.11</td></tr>
+          <tr><td><b>2025</b></td><td>1 月 · 19.0</td><td>6 月 · 7.1</td><td>11.9</td><td>4.02</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" style="margin-top:10px">方法：振幅 = 該年 12 個月月均的最大值 − 最小值；標準差以該年 12 個月為母體計算（除以 12）。僅列完整年度 2013–2025 年；2026 年只有 1–9 月，不列入振幅與標準差比較（缺了 10–12 月的冬季高點，振幅會被低估）。2013 年最低月 7 月與 8 月同為 11.7 µg/m³。資料與上方逐月圖相同：環境部統計查詢網手動測站全國月均。</p>
+  </div>
+  <div class="two-col">
+    <div class="mini">
+      <h3>季節型態還在：為什麼冬天高、夏天低？</h3>
+      <p>以完整年度平均，空污季（10 月–翌年 3 月）月均 20.8 µg/m³、非空污季（4–9 月）13.3 µg/m³（2013–2025 年各 78 個月），相差約 1.6 倍。每年 11 月至翌年 4 月，東北季風帶來境外傳輸，西部背風側風速又弱，中南部 PM2.5 容易累積；夏季最低。臭氧的季節型態不同：好發於秋季與晴朗、高溫、風弱的日子（光化學反應），2022 年 9 月的不良站日多為境外臭氧事件。春季（偶爾冬季）的亞洲沙塵暴會造成 PM10 的短暫尖峰，環境部的 2025 年 headline 數字已排除沙塵暴影響。濁水溪揚塵事件則由 2017 年 59 天降至 2023 年 4–5 天（河床裸露面積減少 77%）。</p>
+    </div>
+    <div class="mini">
+      <h3>境外 vs 本地：沒有單一官方比例</h3>
+      <p>不同研究依方法、地區、季節得到的比例差異很大，應以區間理解：</p>
+      <ul class="tight">
+        <li>北部冬季至春季：來自中國大陸的氣團可占 PM2.5 <b>最高約 80%</b>（富貴角研究，2025）。</li>
+        <li>台中東亞冬季季風期：境外傳輸約 <b>38%</b>，本地各來源各約 9–20%（PMF 研究，2025）。</li>
+        <li>台南（2005–2014 模式）：鄰近縣市 34%、長程傳輸 33%、本地 33%。</li>
+        <li>中部：PM2.5 與 NO₂ 以本地為主、SO₂ 較多境外、PM10 約各半。</li>
+      </ul>
+      <p>本地排放面：與 2016 年相比，工廠排放 −38%、交通排放 −30%、國營事業 −45~46%（環境部）。PM2.5 化學組成 2017→2023 年間，硫酸鹽 −20~42%、硝酸鹽 −17~36%、有機碳 −27~43%。COVID-19 並非 2020 年改善主因——台灣未實施大規模移動限制，環境部將 2020 年的改善歸於政策與天氣。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 8. Policy ============ -->
+<section aria-labelledby="h-policy">
+  <h2 id="h-policy">八、政策時間軸：對照曲線自己判斷</h2>
+  <p class="sub">每條政策下方有「在圖上看」連結，會跳回第一節並自動打開政策標記、切到相關污染物，讓你對照時序。先說清界線：時序吻合不等於因果——天氣解釋了相當部分的年際波動，境外污染非台灣可控，臭氧也未隨前驅物減量而下降。本研究將政策表述為「與變化相關」，因果請讀者自行斟酌。</p>
+  <div class="card">
+    <div class="tl">
+      <div class="tl-item"><div class="tl-date">1991–2001</div><h3>「焚化為主、掩埋為輔」與一縣市一焚化廠</h3><p>1991 年確立焚化為主政策，臺北內湖廠同年啟用（全台第一座大型焚化廠）；其後推動「一縣市一垃圾焚化廠」，原規劃 36 座、實際興建 26 座。1995–2001 年是啟用高峰（樹林、文山、中區、仁武、南區、八里、岡山、鹿草、中壢等陸續運轉），焚化廠自此成為各縣市固定的鄰近燃燒源——分布與名單見第五節。</p><p><a class="jump" href="#h-incin">看焚化廠分布與周邊曲線 →</a></p></div>
+      <div class="tl-item"><div class="tl-date">1992</div><h3>排放清冊 TEDS 建立</h3><p>每 3 年更新一次，是所有排放趨勢宣稱的基礎；最新出版為 TEDS 12（基準年 2021）。</p></div>
+      <div class="tl-item"><div class="tl-date">1994</div><h3>開徵空氣污染防制費</h3><p>開徵前 PSI &gt; 100 的日子占 7.0%。</p></div>
+      <div class="tl-item"><div class="tl-date">2016 年 12 月</div><h3>AQI 取代 PSI</h3><p>PSI 於 2017 年停用——headline 指數序列在此斷點，PSI 與 AQI 的百分比不可比較。</p></div>
+      <div class="tl-item"><div class="tl-date">2017 年 12 月</div><h3>空氣污染防制行動方案</h3><p>持續改善期的起點。</p></div>
+      <div class="tl-item major"><div class="tl-date">2018 年 8 月 1 日</div><h3>《空氣污染防制法》全面修正</h3><p>連同 103 項相關法規增修，涵蓋固定、移動與逸散源管制、燃料標準與車輛淘汰。同期數據：PM2.5 由 2016 年 20.0 降至 2019 年 16.2 µg/m³；大型老舊柴油車約 40–50% 淘汰，老舊機車由 698 萬輛降至 266 萬輛（−62%）。</p><p><a class="jump" href="#h-trend" data-jump="pm25">在圖上看 2018 年前後的 PM2.5 →</a></p></div>
+      <div class="tl-item major"><div class="tl-date">2020 年 6 月</div><h3>空氣污染防制計畫（2020–2023）</h3><p>目標：2023 年全國 PM2.5 年均 ≤ 15 µg/m³——數據上 2020 年即為 14.1 並連續 3 年低於 15。第一期 27 項措施期間，PM2.5 由 2019 年 16.2 降至 2022 年 12.4（−23%）。</p><p><a class="jump" href="#h-trend" data-jump="pm25">在圖上看 2020–2023 的 PM2.5 →</a></p></div>
+      <div class="tl-item covid"><div class="tl-date">2020–2021</div><h3>Covid-19 疫情期間（各圖以陰影標示）</h3><p>台灣未實施大規模封城或移動限制，期間較明顯的活動變化是 2021 年 5–7 月的全國三級警戒。環境部評估：2020 年空品改善<b>不是</b>疫情造成的，主因是防制政策與天氣。本頁在趨勢圖、縣市與電廠／焚化廠周邊圖、發電量圖上以陰影標出這兩年，提醒讀者這段期間社會經濟活動不尋常，但不要把曲線變化直接歸因於疫情。</p></div>
+      <div class="tl-item"><div class="tl-date">2020 年 9 月 18 日</div><h3>空氣品質標準公布</h3><p>PM2.5 年均 15 µg/m³、日均 35 µg/m³。</p></div>
+      <div class="tl-item"><div class="tl-date">2023 年 2 月 2 日</div><h3>臺東焚化廠正式營運</h3><p>臺東廠 2005 年完工後閒置約 18 年，2023 年才啟用，營運中焚化廠增至 25 座。讀第五節東部組曲線時，2023 年是臺東從「無焚化廠」變「有焚化廠」的分界，之前的值是背景值。</p></div>
+      <div class="tl-item"><div class="tl-date">2023 年 8 月 22 日</div><h3>環保署升格為環境部</h3><p>僅組織變革，監測網與數據序列延續。</p></div>
+      <div class="tl-item major"><div class="tl-date">2024–2027</div><h3>第二期空氣污染防制計畫（766 億元）</h3><p>目標：2027 年 PM2.5 降至 13.0 µg/m³、中南部 ≤ 15、O₃ 8 小時紅色警戒站日較 2019 年 −80%；政策焦點由 PM2.5 轉向臭氧。</p><p><a class="jump" href="#h-trend" data-jump="o3">在圖上看臭氧曲線 →</a></p></div>
+      <div class="tl-item"><div class="tl-date">2025 年 1 月 1 日生效</div><h3>空氣品質標準再收緊（2024 年 9 月 30 日修正）</h3><p>9 項指標調整：PM2.5 年均 15 → <b>12 µg/m³</b>、日均 35 → 30；PM10 年均 50 → 30。AQI 分級門檻同步調整——濃度下降的同時，警戒發布可能變多。</p></div>
+      <div class="tl-item major"><div class="tl-date">2025 年 5–6 月</div><h3>空氣品質政策白皮書</h3><p>彙集 570 項公眾與專家建議、62 項任務、42 項關鍵議題。目標：<b>PM2.5 於 2030 年 &lt; 10 µg/m³、2035 年 &lt; 8 µg/m³</b>；將銜接第三期計畫（2028–2031）與下一輪空污法修正。用上方年份滑桿拉到 2025（12.8），對照 2030 年目標，自己算還差多少。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 9. Limitations ============ -->
+<section aria-labelledby="h-limit">
+  <h2 id="h-limit">九、使用這些數據前，先看限制</h2>
+  <div class="card">
+    <ul class="tight">
+      <li><b>起始年份：</b>PM10、SO<sub>2</sub>、NO<sub>2</sub>、CO 自 2011 年起；PM2.5 自 2013 年、O<sub>3</sub> 全時年均自 2015 年、AQI 自 2017 年、發電量分項自 2017 年、空品區為兩年對照（PM2.5 為 2018 與 2024 年，其他污染物為 2022 與 2024 年，因空氣品質帳僅公布各版次最新一年的各區值）。缺年留空，不跨口徑拼接。詳見頁首涵蓋範圍表。</li>
+      <li><b>縣市值的口徑：</b>官方未直接公布縣市層級年均序列；本頁縣市序列（2013–2025）為境內手動測站年均之平均，算法與年報表 1-4 的縣市欄位相同，但因各站僅公布至小數一位，彙整值與官方值可能差 0.1。站數僅 1–3 站的縣市代表性有限；平鎮站 2015 年 1 月才增設，桃園市 2013–2014 年僅以桃園一站計算、2015 年起為兩站平均，前後站數不同，解讀桃園市的早期變化時請留意。臺北市含陽明公園站、屏東縣含恆春站（背景性質），兩縣市的平均會被拉低，看這兩縣市時請同時看各站明細。</li>
+      <li><b>電廠／工業區周邊的歸因界線：</b>第四節的周邊測站濃度是區域排放、氣象與境外傳輸的綜合結果，不能直接解讀為單一設施的貢獻變化；且龍井（台中電廠）、麥寮（六輕）、林園、林口（林口電廠）、永安（興達電廠）本身沒有手動站，周邊組別以鄰近手動站代表，與設施的實際下風暴露仍有距離。</li>
+      <li><b>電廠周邊多污染物的口徑（第四節）：</b>PM2.5 為手動站年均，PM10、SO₂、NO₂ 為一般自動站年均，兩套口徑不同，數值不可直接相減或互比；AQI 年均僅呈現 2020–2025 年（新標準回溯計算），舊標準年均因分級門檻不同不予拼接。切換污染物時多出的沙鹿、崙背、林園、林口為自動站，其 PM2.5 自動值與手動值亦不可混用，故不列入 PM2.5 曲線；陽明站只有手動 PM2.5，無自動污染物與 AQI 資料。</li>
+      <li><b>焚化廠周邊的歸因界線（第五節）：</b>焚化廠所在鄉鎮市區多數沒有手動站，周邊曲線以同縣市或鄰近測站（距離 5–20 公里）代表，不是廠界或下風處的量測；且 PM2.5 年均無法呈現焚化廠最受關注的戴奧辛、重金屬與異味，評價單一焚化廠應查其煙囪連續監測與戴奧辛定期檢測，而非周邊 PM2.5。焚化廠座數的口徑亦隨時間變動：RAMS 清單為 24 座（未含 2023 年才營運的臺東廠），加計臺東為 25 座營運中；新竹縣竹北新廠尚未納入長期序列。臺東廠 2023 年才營運，其周邊 2013–2022 年數值為未運轉期間的背景值。</li>
+      <li><b>PM2.5 有兩套序列：</b>手動（重量法，31 站，2014 年起部署）是 headline 序列；自動（貝他衰減法）約高 1–2 µg/m³。2009 年的 33.3 µg/m³ 只有自動值——<b>兩套序列絕不可拼接成一條線</b>。</li>
+      <li><b>PSI → AQI 斷點（2016 年 12 月）：</b>2017 年前的指數占比是 PSI 基礎，與 AQI 不可比。</li>
+      <li><b>2024 年標準修正：</b>AQI 分級門檻改變，年報將 2020 年起數據以新門檻回溯重算，良好/普通分布在 2020 年出現跳變；同年 &gt;100 占比兩官方來源仍不一致（10.1% vs 13.0%）。</li>
+      <li><b>O₃ 指標歧義：</b>環境部表格約 52–58 ppb 與 headline 約 30 ppb 是不同平均方式（全時年均 vs 每日最大 8 小時），引用前須確認定義。</li>
+      <li><b>測站涵蓋變化：</b>核心國家監測網 77 站（一般 60、工業 5、交通 6，及其他類型）；若計入其他站型，2020 年底為 85 站。2017–2020 年布建的約 1 萬個低成本感測器<b>不是</b>參考級量測，不可與測站數據混用。年站日數由 2017 年約 21,876 增至 2025 年 22,263。</li>
+      <li><b>初步值 vs 定案值：</b>年底數字會修訂——2025 年 PM2.5 環境部曾發布 12.6（截至 12 月 3 日），定案為 12.8；2023 年亦由 13.8 修訂為 13.7。引用時應記錄數據的發布時點。</li>
+      <li><b>天氣干擾：</b>PM2.5 年際 ±1–2 µg/m³ 的變化可由降雨與風速解釋（2022 多雨 vs 2023 乾而靜穩），趨勢判斷應使用多年平均——這也是本頁提供自選區間計算的原因。</li>
+      <li><b>沙塵暴排除：</b>環境部「2025 年 AQI ≤ 100 逾 92%」已排除沙塵暴影響；年報未調整值為 91.6%，引用須註明基礎。</li>
+      <li><b>官方數字彼此不一致的例子：</b>2023 年 AQI ≤ 100，DGBAS 基礎為 93.2%，某環境部新聞稿為 97.3%（疑為 PM2.5 特定或其他定義）——本頁採用 DGBAS 序列，97.3% 不用作 headline。</li>
+      <li><b>發電量數據的口徑：</b>第四節的發電量為台電系統發購電量（含向民營電廠購電，不含汽電共生與自用發電，與能源署「全國總發電量」口徑不同，不可混用）。2017–2022 年為立法院預算評估引台電「歷年淨發購電量」之絕對值；2023–2025 年分項係以台電／經濟部公布之占比乘以當年總量推算，2024 年火力總量與燃油因兩個來源的占比口徑不一致而未列。全國發電量與單一電廠周邊測站濃度屬不同尺度，疊圖僅供對照趨勢，不能據此計算單一電廠的濃度貢獻。</li>
+      <li><b>Covid-19 標示的界線：</b>本頁以陰影標示 2020–2021 年為疫情期間，僅供讀圖提醒；環境部評估台灣空品變化非疫情主導（無大規模移動限制），2020 年的改善歸因於政策與天氣，讀者不應把陰影期間的曲線變化直接解讀為疫情效果。</li>
+      <li><b>逐月圖的口徑與涵蓋：</b>第七節逐月折線圖採手動測站月均（環境部統計查詢網，30 站、2015 年起 31 站），與第一節手動年均同一序列；手動站每 3 天採樣 1 次，月均為當月採樣日之平均，單月值易受當月天氣與採樣日分布影響，不宜單獨解讀。涵蓋 2013 年 1 月至 2026 年 9 月逐月齊全，2026 年 10–12 月尚未發布、留空不補值。</li>
+      <li><b>未解問題：</b>年平均 AQI 僅有新標準回溯計算的 2020 年起序列，舊標準不可接續；多數鄉鎮市區無專屬長期序列，僅能以空品區或鄰近測站代表；2011 年前多數污染物年均、2013 年前 PM2.5 手動值在本次查得的來源中不存在；境外/本地貢獻無單一權威比例。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ Sources ============ -->
+<section aria-labelledby="h-src">
+  <h2 id="h-src">資料來源</h2>
+  <div class="card">
+    <ol class="src-list">
+      <li>環境部，Air Quality Management（2025 年均值、二期目標、白皮書）— <a href="https://www.moenv.gov.tw/en/env-affairs/atmospheric-environment/air-quality/air-quality-management/2673.html" target="_blank" rel="noopener">moenv.gov.tw</a> <span class="ok">（研究時已即時驗證）</span></li>
+      <li>環境部，Table 1-3 Concentration of Air Pollutants — <a href="https://service.moenv.gov.tw/File/Get/moenv-en/en/6bOWPexpXxMlczZ" target="_blank" rel="noopener">service.moenv.gov.tw</a> <span class="bad">（2026-12-11 直接開啟失敗，數值經搜尋索引取得並與 DGBAS 及環境部管理頁交叉核對；建議日後自環境部統計入口重新下載並確認 O₃ 欄位定義）</span></li>
+      <li>環境部，《環境統計年報》細懸浮微粒濃度手動監測結果表（各站年平均，本頁縣市序列與電廠／工業區、焚化廠周邊測站序列之來源）— 115 年版（2025 年資料）<a href="https://service.moenv.gov.tw/File/Get/moenv/zh-tw/zHegb1biBHCf2ch" target="_blank" rel="noopener">service.moenv.gov.tw</a>；104–114 年版（2013–2024 年資料，其中 104–106 年版為表 1-16、107 年版起為表 1-5；2013 年資料見 104 年版表 1-16 並列的 102 年欄）經<a href="https://www.moenv.gov.tw/information-service/environmental-statistics/statistical-publications/statistical-annual-report/historical-data/2338.html" target="_blank" rel="noopener">環境部統計年報歷年資料頁</a>下載全文 PDF 擷取（106 年版該表為掃描頁，經頁面影像判讀，並與該版提要分析的站值交叉核對）</li>
+      <li>主計總處，Quality Account of Air — <a href="https://ws.dgbas.gov.tw/001/Upload/464/relfile/10320/2606/air%20pollution_quality%20account.pdf" target="_blank" rel="noopener">ws.dgbas.gov.tw（PDF）</a></li>
+      <li>環境部／主計總處，環境與經濟帳「表 1-9 空氣品質帳」（第六節 PM10、SO<sub>2</sub>、NO<sub>2</sub>、CO、O<sub>3</sub> 各空品區年均，一般自動測站；2024 年各區值見環境部統計頁 2025-12-29 發布版、2022 年各區值見主計總處 PDF 版）— <a href="https://www.moenv.gov.tw/information-service/environmental-statistics/b111b0a/shwpji/boqlax/zaejjv/3853.html" target="_blank" rel="noopener">moenv.gov.tw</a>；<a href="https://ws.dgbas.gov.tw/001/Upload/463/relfile/11030/232859/1-9.pdf" target="_blank" rel="noopener">ws.dgbas.gov.tw（PDF）</a> <span class="ok">（研究時已即時驗證）</span></li>
+      <li>主計總處，中華民國統計年報 2025，Table 28（AQI）— <a href="https://ws.dgbas.gov.tw/001/Upload/464/relfile/10924/232187/y028.pdf" target="_blank" rel="noopener">ws.dgbas.gov.tw（PDF）</a></li>
+      <li>台灣空氣品質監測網 TAQMN（即時與歷史逐時資料）— <a href="https://airtw.moenv.gov.tw/" target="_blank" rel="noopener">airtw.moenv.gov.tw</a>；英文版 <a href="https://airtw.moenv.gov.tw/ENG/" target="_blank" rel="noopener">airtw.moenv.gov.tw/ENG</a></li>
+      <li>環境部開放資料，PM2.5 逐時資料（AQX_P_02）— <a href="https://data.moenv.gov.tw/en/dataset/detail/AQX_P_02" target="_blank" rel="noopener">data.moenv.gov.tw</a></li>
+      <li>環境部，空氣品質監測年報頁面 — <a href="https://www.moenv.gov.tw/affairs/atmospheric-environment/air-quality-observation/air-quality-monitoring-report/672.html" target="_blank" rel="noopener">moenv.gov.tw</a></li>
+      <li>環境部新聞稿：2023 年監測統計 <a href="https://www.moenv.gov.tw/en/news/press-releases/12162.html" target="_blank" rel="noopener">12162</a>、防制行動方案 <a href="https://www.moenv.gov.tw/en/news/press-releases/7515.html" target="_blank" rel="noopener">7515</a>、防制計畫成果 <a href="https://www.moenv.gov.tw/en/news/press-releases/17363.html" target="_blank" rel="noopener">17363</a>、2022 年監測結果 <a href="https://www.moenv.gov.tw/en/news/press-releases/20074.html" target="_blank" rel="noopener">20074</a>、TEDS 12 排放清冊 <a href="https://www.moenv.gov.tw/en/news/press-releases/7230.html" target="_blank" rel="noopener">7230</a></li>
+      <li>立法院，環境部 113 年度預算評估（空品區數據彙編）— <a href="https://www.ly.gov.tw/Pages/Detail.aspx?nodeid=56341&pid=259425" target="_blank" rel="noopener">ly.gov.tw</a></li>
+      <li>Lu et al., “Atmospheric PM2.5 characteristics and long-term trends in Tainan City”, <i>Aerosol and Air Quality Research</i> 16 (2016) — <a href="https://www.mendeley.com/catalogue/542e4ccc-3590-37e1-8962-3749929cdf86/" target="_blank" rel="noopener">Mendeley 目錄頁</a></li>
+      <li>Chen et al., 富貴角季節性氣膠研究，<i>Sustainable Environment Research</i> (2025) — <a href="https://link.springer.com/article/10.1186/s42834-025-00250-4" target="_blank" rel="noopener">link.springer.com</a></li>
+      <li>台中 PMF 境外傳輸研究，<i>Atmospheric Environment X</i> (2025) — <a href="https://www.sciencedirect.com/science/article/pii/S2590162125000322" target="_blank" rel="noopener">sciencedirect.com</a></li>
+      <li>立法院預算中心，《113 年度中央政府總預算案整體評估報告》（台電系統火力發購電量表，引台電「歷年淨發購電量」，2017–2022 年絕對值）— <a href="https://www.ly.gov.tw/Pages/Detail.aspx?nodeid=46405&pid=231908" target="_blank" rel="noopener">ly.gov.tw</a></li>
+      <li>台灣電力公司，歷年發購電量占比（2025 年火力 81.3%：燃煤 26.6%、燃油 1.4%、燃氣 53.3%，總量 2,524.4 億度）— <a href="https://www.taipower.com.tw/2289/2363/2367/2372/10312/" target="_blank" rel="noopener">taipower.com.tw</a></li>
+      <li>立法院公報第 114 卷第 10 期（台電 2023 年發購電量 2,455 億度及燃煤 34.1%、燃氣 44.1%、燃油 1.2% 配比）— <a href="https://ppg.ly.gov.tw/ppg/PublicationBulletinDetail/download/communique1/final/pdf/114/10/LCIDC01_1141001_00030.pdf" target="_blank" rel="noopener">ppg.ly.gov.tw（PDF）</a></li>
+      <li>經濟部，台中電廠減煤說明（發電量 2018 年 372 億度 → 2024 年 272 億度；用煤量較 2016 年 −565 萬噸）— <a href="https://mnscdn.moea.gov.tw/Mns/populace/news/News.aspx?kind=1&menu_id=40&news_id=119402" target="_blank" rel="noopener">moea.gov.tw</a>；經濟部澄清稿（2018–2025 年降載逾 3,600 次、用煤量 −673 萬噸、2025 年排放較 2016 年 −81%）— <a href="https://www.moea.gov.tw/Mns/populace/news/News.aspx?kind=9&menu_id=22333&news_id=121805" target="_blank" rel="noopener">moea.gov.tw</a></li>
+      <li>經濟部統計處，台電購發電量及售電量（逐月，台電資料；2026 年 8 月 24,217 百萬度、2 月 16,556 百萬度）— <a href="https://service.moea.gov.tw/EE521/common/Common.aspx?code=M&no=2" target="_blank" rel="noopener">service.moea.gov.tw</a></li>
+      <li>今周刊，台中電廠空污改善報導（空污季定義、機組運轉上限、2018 年降載 368 次／減發 29.95 億度、2019 年 462 次／66.41 億度，引台電說明）— <a href="https://www.businesstoday.com.tw/article/category/80392/post/202011170007/" target="_blank" rel="noopener">businesstoday.com.tw</a></li>
+      <li>台電火力電廠空污排放總量：2016 年 106,912 公噸 → 2025 年 33,675 公噸（−69%，台電統計）— <a href="https://www.edgepedia.org/taipower" target="_blank" rel="noopener">edgepedia.org（彙編台電資料）</a>；經濟部能源署年報亦載台電火力電廠排放總量自約 10.7 萬公噸下降 — <a href="https://www.moeaea.gov.tw/ECW/main/content/wHandMenuFile.ashx?file_id=7047" target="_blank" rel="noopener">moeaea.gov.tw</a>；中央社，台電燃煤電廠減排說明（中火排放 2014 年高峰近 4 萬公噸 → 2025 年約 0.75 萬公噸）— <a href="https://today.line.me/tw/v3/article/kE8kQyZ" target="_blank" rel="noopener">today.line.me（中央社）</a></li>
+      <li>環境部環境管理署，焚化再生粒料流向管理系統 RAMS（營運中 24 座清單、廠址、每年焚化總量 630–650 萬公噸、底渣約 100 萬公噸）— <a href="https://rams.moenv.gov.tw/RAMS/Guide/Default.aspx" target="_blank" rel="noopener">rams.moenv.gov.tw</a> <span class="ok">（研究時已即時驗證）</span></li>
+      <li>環境部環境管理署，焚化廠營運管理資訊系統 SWIMS・大型焚化廠分布圖（25 座分布）— <a href="https://swims.moenv.gov.tw/IncinerationPlantMapAtPlan" target="_blank" rel="noopener">swims.moenv.gov.tw</a>；焚化廠基本資料開放資料 FAC_S_01（廠址、設計處理量、啟用年月）— <a href="https://data.moenv.gov.tw/dataset/detail/FAC_S_01" target="_blank" rel="noopener">data.moenv.gov.tw</a></li>
+      <li>臺灣垃圾焚化廠列表（彙整各廠所在地、設計量、完工年與坐標，含雲林林內完工未營運、臺東 2023 年 2 月 2 日啟用之記載；座數與設計量合計 24,950 噸／日經本頁逐廠加總核對）— <a href="https://zh.wikipedia.org/wiki/%E8%87%BA%E7%81%A3%E5%9E%83%E5%9C%BE%E7%84%9A%E5%8C%96%E7%88%90%E5%88%97%E8%A1%A8" target="_blank" rel="noopener">zh.wikipedia.org</a></li>
+      <li>環境部統計查詢網，「空氣污染物濃度_監測資料」（手動 PM2.5 全國逐月值，2013 年 1 月–2026 年 9 月；第七節逐月圖來源。其全國年均與本頁手動年均序列一致，如 2013 年 24.0、2025 年 12.8 µg/m³）— <a href="https://newstatis.moenv.gov.tw/web/category_query?leaf=9" target="_blank" rel="noopener">newstatis.moenv.gov.tw</a> <span class="ok">（研究時已即時驗證）</span></li>
+      <li>環境部統計查詢網，「空氣污染物濃度_監測資料」各站年均（第四節 PM10、SO<sub>2</sub>、NO<sub>2</sub> 逐站序列，一般自動測站，2013–2025 年；總計欄與本頁第一節全國序列逐年一致）— <a href="https://newstatis.moenv.gov.tw/web/category_query?leaf=9" target="_blank" rel="noopener">newstatis.moenv.gov.tw</a>；「空氣品質指標-新標準」AQI平均值各站年均（第四節 AQI 年均，2020–2025 年，新標準回溯計算）— <a href="https://newstatis.moenv.gov.tw/web/category_query?leaf=5" target="_blank" rel="noopener">newstatis.moenv.gov.tw</a> <span class="ok">（研究時已即時驗證）</span></li>
+    </ol>
+  </div>
+</section>
+
+<footer>
+  本頁為互動研究整理，數據截至 2026 年 12 月 11 日查得的官方發布值；初步值可能經環境部修訂。研究儲存庫名稱：<b>taiwan-air-quality-trends</b>。
+</footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  function fmt(v){ return (Math.round(v*100)/100).toString(); }
+  function fmt1(v){ return (Math.round(v*10)/10).toFixed(1); }
+
+  var SERIES = {
+    pm25: { label:"PM2.5", unit:"µg/m³", color:"#0d7a68", note:"PM2.5：手動測站（31 站）全國年均，2013–2025。自動測站序列約高 1–2 µg/m³，兩者不可拼接；2009 年自動值為 33.3 µg/m³，未納入此圖。",
+      data:[[2013,24.0],[2014,23.6],[2015,22.0],[2016,20.0],[2017,18.3],[2018,17.5],[2019,16.2],[2020,14.1],[2021,14.4],[2022,12.4],[2023,13.7],[2024,12.8],[2025,12.8]] },
+    pm10: { label:"PM10", unit:"µg/m³", color:"#2b6ea6", note:"PM10：一般自動測站全國年均，2011–2025。2025 年 28.4 µg/m³ 已低於新年均標準 30 µg/m³。",
+      data:[[2011,54.3],[2012,50.5],[2013,53.1],[2014,52.0],[2015,47.1],[2016,42.9],[2017,44.0],[2018,42.6],[2019,35.7],[2020,30.1],[2021,31.2],[2022,26.1],[2023,30.3],[2024,28.1],[2025,28.4]] },
+    so2: { label:"SO₂", unit:"ppb", color:"#7a5aa6", note:"SO₂：一般自動測站全國年均，2011–2025。2022 年出現階梯式下降，可用區間計算自行驗證。",
+      data:[[2011,3.76],[2012,3.29],[2013,3.45],[2014,3.40],[2015,3.13],[2016,2.97],[2017,2.88],[2018,2.71],[2019,2.30],[2020,2.14],[2021,1.91],[2022,1.28],[2023,1.22],[2024,1.18],[2025,1.15]] },
+    no2: { label:"NO₂", unit:"ppb", color:"#c26d1e", note:"NO₂：一般自動測站全國年均，2011–2025。",
+      data:[[2011,15.83],[2012,14.64],[2013,14.35],[2014,14.37],[2015,13.62],[2016,13.53],[2017,12.86],[2018,12.20],[2019,11.57],[2020,10.75],[2021,10.47],[2022,9.70],[2023,9.45],[2024,9.17],[2025,8.77]] },
+    co: { label:"CO", unit:"ppm", color:"#4a7d2b", note:"CO 一氧化碳：一般自動測站全國年均，2011–2025。",
+      data:[[2011,0.43],[2012,0.43],[2013,0.42],[2014,0.41],[2015,0.40],[2016,0.39],[2017,0.35],[2018,0.35],[2019,0.35],[2020,0.32],[2021,0.29],[2022,0.27],[2023,0.28],[2024,0.27],[2025,0.24]] },
+    o3: { label:"O₃ 臭氧", unit:"ppb", color:"#b96a00", note:"O₃：全時年均（DGBAS／環境部），2015–2025。注意：每日最大 8 小時指標約 52–58 ppb，是不同指標，不在此圖。",
+      data:[[2015,29.6],[2016,28.0],[2017,30.7],[2018,31.0],[2019,31.4],[2020,30.9],[2021,29.8],[2022,29.3],[2023,30.8],[2024,30.4],[2025,30.6]] }
+  };
+  var KEYS = ["pm25","pm10","so2","no2","co","o3"];
+  var FULL={
+    pm25:{2013:24.0,2014:23.6,2015:22.0,2016:20.0,2017:18.3,2018:17.5,2019:16.2,2020:14.1,2021:14.4,2022:12.4,2023:13.7,2024:12.8,2025:12.8},
+    pm10:{2011:54.3,2012:50.5,2013:53.1,2014:52.0,2015:47.1,2016:42.9,2017:44.0,2018:42.6,2019:35.7,2020:30.1,2021:31.2,2022:26.1,2023:30.3,2024:28.1,2025:28.4},
+    so2:{2011:3.76,2012:3.29,2013:3.45,2014:3.40,2015:3.13,2016:2.97,2017:2.88,2018:2.71,2019:2.30,2020:2.14,2021:1.91,2022:1.28,2023:1.22,2024:1.18,2025:1.15},
+    no2:{2011:15.83,2012:14.64,2013:14.35,2014:14.37,2015:13.62,2016:13.53,2017:12.86,2018:12.20,2019:11.57,2020:10.75,2021:10.47,2022:9.70,2023:9.45,2024:9.17,2025:8.77},
+    co:{2011:0.43,2012:0.43,2013:0.42,2014:0.41,2015:0.40,2016:0.39,2017:0.35,2018:0.35,2019:0.35,2020:0.32,2021:0.29,2022:0.27,2023:0.28,2024:0.27,2025:0.24},
+    o3:{2015:29.6,2016:28.0,2017:30.7,2018:31.0,2019:31.4,2020:30.9,2021:29.8,2022:29.3,2023:30.8,2024:30.4,2025:30.6}
+  };
+  var POLICIES = [ {y:2018,label:"2018 空污法大修"}, {y:2020,label:"2020 防制計畫"}, {y:2025,label:"2025 新標準"} ];
+
+  /* ---------- 0. Year explorer ---------- */
+  var yearRange = document.getElementById("year-range");
+  var yearBig = document.getElementById("year-big");
+  var yearGrid = document.getElementById("year-grid");
+  var playBtn = document.getElementById("play-btn");
+  var playTimer = null;
+  function deltaHtml(key, yr){
+    var v = FULL[key][yr], pv = FULL[key][yr-1];
+    if(v===undefined) return '<span class="d flat">此年無此序列</span>';
+    if(pv===undefined) return '<span class="d flat">序列起始年</span>';
+    var d = v-pv, p = d/pv*100;
+    if(Math.abs(p) < 0.05) return '<span class="d flat">與前一年持平</span>';
+    var cls = d<0 ? "down" : "up";
+    var arrow = d<0 ? "↓" : "↑";
+    return '<span class="d '+cls+'">'+arrow+' 較前一年 '+(p>0?"+":"")+p.toFixed(1)+'%</span>';
+  }
+  function renderYear(yr){
+    yearBig.textContent = yr;
+    var h = "";
+    KEYS.forEach(function(k){
+      var s = SERIES[k], v = FULL[k][yr];
+      h += '<div class="ycell"><div class="n">'+s.label+'</div><div class="v">'
+         + (v===undefined ? "—" : fmt(v)+' <small>'+s.unit+'</small>') + '</div>'
+         + deltaHtml(k, yr) + '</div>';
+    });
+    yearGrid.innerHTML = h;
+    var tb = document.getElementById("full-table");
+    if(tb){ tb.querySelectorAll("tr").forEach(function(tr){ tr.classList.toggle("hl", tr.getAttribute("data-yr")===String(yr)); }); }
+  }
+  yearRange.addEventListener("input", function(){ stopPlay(); renderYear(parseInt(yearRange.value,10)); });
+  function stopPlay(){
+    if(playTimer){ clearInterval(playTimer); playTimer = null; playBtn.textContent = "▶ 播放"; }
+  }
+  playBtn.addEventListener("click", function(){
+    if(playTimer){ stopPlay(); return; }
+    if(parseInt(yearRange.value,10) >= 2025) yearRange.value = 2013;
+    playBtn.textContent = "⏸ 暫停";
+    playTimer = setInterval(function(){
+      var y = parseInt(yearRange.value,10) + 1;
+      if(y > 2025){ stopPlay(); return; }
+      yearRange.value = y; renderYear(y);
+    }, 900);
+  });
+  renderYear(2025);
+
+  /* ---------- 1. Pollutant chart ---------- */
+  var tabsEl = document.getElementById("tabs");
+  var chartEl = document.getElementById("chartbox");
+  var noteEl = document.getElementById("series-note");
+  var rangeOut = document.getElementById("range-out");
+  var roYear = document.getElementById("ro-year");
+  var roVal = document.getElementById("ro-val");
+  var roDelta = document.getElementById("ro-delta");
+  var yrFrom = document.getElementById("yr-from");
+  var yrTo = document.getElementById("yr-to");
+  var polToggle = document.getElementById("policy-toggle");
+  var covidToggle = document.getElementById("covid-toggle");
+  var current = "pm25", selIdx = -1;
+
+  KEYS.forEach(function(k){
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = SERIES[k].label; b.dataset.key = k;
+    b.setAttribute("aria-pressed", k===current ? "true" : "false");
+    b.addEventListener("click", function(){ selectSeries(k); });
+    tabsEl.appendChild(b);
+  });
+  function fillYearSelects(){
+    var data = SERIES[current].data;
+    var hf = "", ht = "";
+    data.forEach(function(d){ hf += '<option value="'+d[0]+'">'+d[0]+'</option>'; ht += '<option value="'+d[0]+'">'+d[0]+'</option>'; });
+    yrFrom.innerHTML = hf; yrTo.innerHTML = ht;
+    yrFrom.value = data[0][0]; yrTo.value = data[data.length-1][0];
+  }
+  function valAt(yr){
+    var data = SERIES[current].data;
+    for(var i=0;i<data.length;i++){ if(data[i][0]===yr) return data[i][1]; }
+    return undefined;
+  }
+  function renderRange(){
+    var a = parseInt(yrFrom.value,10), b = parseInt(yrTo.value,10);
+    var s = SERIES[current];
+    if(a===b){ rangeOut.textContent = "自選區間：起訖同年，請選不同年份比較。"; return; }
+    if(a>b){ var t=a; a=b; b=t; }
+    var va = valAt(a), vb = valAt(b);
+    var p = (vb-va)/va*100;
+    rangeOut.innerHTML = "<b>自選區間結果：</b>"+s.label+" 由 "+a+" 年的 "+fmt(va)+" "+s.unit+" 變為 "+b+" 年的 "+fmt(vb)+" "+s.unit+"，變化 <b>"+(p>0?"+":"")+p.toFixed(1)+"%</b>（年均變化約 "+fmt((vb-va)/(b-a))+" "+s.unit+"/年）。";
+  }
+  function draw(){
+    var s = SERIES[current], data = s.data;
+    var W = 920, H = 380, L = 56, R = 18, T = 30, B = 40;
+    var iw = W-L-R, ih = H-T-B;
+    var vals = data.map(function(d){return d[1];});
+    var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+    var pad = (max-min)*0.18 || 1; min = Math.max(0, min-pad); max = max+pad;
+    var x0 = data[0][0], x1 = data[data.length-1][0];
+    function X(yr){ return L + (yr-x0)/((x1-x0)||1)*iw; }
+    function Y(v){ return T + (max-v)/(max-min)*ih; }
+    var svg = '<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+s.label+' 趨勢圖">';
+    for(var i=0;i<=4;i++){
+      var gv = min + (max-min)*i/4, gy = Y(gv);
+      svg += '<line x1="'+L+'" y1="'+gy+'" x2="'+(W-R)+'" y2="'+gy+'" stroke="var(--chart-grid)" stroke-width="1"/>';
+      svg += '<text class="axis-lbl" x="'+(L-8)+'" y="'+(gy+4)+'" text-anchor="end">'+fmt(Math.round(gv*10)/10)+'</text>';
+    }
+    if(polToggle.checked){
+      POLICIES.forEach(function(p){
+        if(p.y>=x0 && p.y<=x1){
+          svg += '<line x1="'+X(p.y)+'" y1="'+T+'" x2="'+X(p.y)+'" y2="'+(T+ih)+'" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="5 4"/>';
+          svg += '<text class="axis-lbl" style="fill:var(--amber);font-weight:700" x="'+X(p.y)+'" y="'+(T-8)+'" text-anchor="middle">'+p.label+'</text>';
+        }
+      });
+    }
+    if(covidToggle.checked && x0<=2020 && x1>=2021){
+      var cstep = iw/((x1-x0)||1);
+      var cx1 = Math.max(L, X(2020)-cstep/2), cx2 = Math.min(W-R, X(2021)+cstep/2);
+      if(cx2>cx1){
+        svg += '<rect x="'+cx1+'" y="'+T+'" width="'+(cx2-cx1)+'" height="'+ih+'" fill="var(--amber)" opacity="0.10"/>';
+        svg += '<text class="axis-lbl" style="fill:var(--amber);font-weight:700" x="'+((cx1+cx2)/2)+'" y="'+(T+ih-6)+'" text-anchor="middle">Covid-19 期間</text>';
+      }
+    }
+    data.forEach(function(d){
+      svg += '<text class="axis-lbl" x="'+X(d[0])+'" y="'+(H-14)+'" text-anchor="middle">'+d[0]+'</text>';
+    });
+    var pts = data.map(function(d){ return X(d[0]).toFixed(1)+","+Y(d[1]).toFixed(1); }).join(" ");
+    svg += '<polygon points="'+L+","+(T+ih)+" "+pts+" "+(W-R)+","+(T+ih)+'" fill="'+s.color+'" opacity="0.08"/>';
+    svg += '<polyline points="'+pts+'" fill="none" stroke="'+s.color+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+    svg += '<text class="axis-lbl" style="font-weight:700;fill:var(--ink)" x="'+X(data[0][0])+'" y="'+(Y(data[0][1])-12)+'" text-anchor="middle">'+fmt(data[0][1])+'</text>';
+    svg += '<text class="axis-lbl" style="font-weight:700;fill:var(--ink)" x="'+X(data[data.length-1][0])+'" y="'+(Y(data[data.length-1][1])-12)+'" text-anchor="middle">'+fmt(data[data.length-1][1])+'</text>';
+    data.forEach(function(d, idx){
+      svg += '<g class="pt'+(idx===selIdx?" active":"")+'" data-idx="'+idx+'" tabindex="0" role="button" aria-label="'+d[0]+' 年 '+s.label+' '+fmt(d[1])+' '+s.unit+'">'
+           + '<circle cx="'+X(d[0])+'" cy="'+Y(d[1])+'" r="14" fill="transparent"/>'
+           + '<circle class="core" cx="'+X(d[0])+'" cy="'+Y(d[1])+'" r="'+(idx===selIdx?7:5)+'" style="stroke:'+s.color+'"/></g>';
+    });
+    svg += "</svg>";
+    chartEl.innerHTML = svg;
+    chartEl.querySelectorAll(".pt").forEach(function(g){
+      var idx = parseInt(g.getAttribute("data-idx"),10);
+      g.addEventListener("click", function(){ setSel(idx); });
+      g.addEventListener("keydown", function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); setSel(idx); } });
+    });
+    noteEl.textContent = s.note;
+  }
+  function setSel(idx){
+    selIdx = idx;
+    var s = SERIES[current], d = s.data[idx], first = s.data[0];
+    roYear.textContent = d[0] + " 年 · " + s.label;
+    roVal.innerHTML = fmt(d[1]) + " <small>" + s.unit + "</small>";
+    if(idx===0){ roDelta.textContent = "序列起始年"; roDelta.className = "delta flat"; }
+    else {
+      var p = (d[1]-first[1])/first[1]*100;
+      roDelta.textContent = "較 " + first[0] + " 年 " + (p>0?"+":"") + p.toFixed(1) + "%";
+      roDelta.className = "delta " + (p<0 ? "down" : (p>0 ? "up" : "flat"));
+    }
+    draw();
+  }
+  function selectSeries(key){
+    current = key;
+    tabsEl.querySelectorAll("button").forEach(function(b){
+      b.setAttribute("aria-pressed", b.dataset.key===key ? "true" : "false");
+    });
+    fillYearSelects(); renderRange();
+    setSel(SERIES[key].data.length-1);
+  }
+  yrFrom.addEventListener("change", renderRange);
+  yrTo.addEventListener("change", renderRange);
+  polToggle.addEventListener("change", draw);
+  covidToggle.addEventListener("change", draw);
+  document.querySelectorAll("[data-jump]").forEach(function(a){
+    a.addEventListener("click", function(){
+      polToggle.checked = true;
+      selectSeries(a.getAttribute("data-jump"));
+    });
+  });
+  selectSeries("pm25");
+
+  // Full table (clickable rows sync year explorer)
+  var YEARS=[2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025];
+  var tb = document.getElementById("full-table"), thtml="";
+  YEARS.forEach(function(y){
+    thtml += '<tr data-yr="'+y+'" class="clickable'+(y===2025?" hl":"")+'"><td>'+y+'</td>';
+    KEYS.forEach(function(k){ var v=FULL[k][y]; thtml += "<td>"+(v===undefined?"—":fmt(v))+"</td>"; });
+    thtml += "</tr>";
+  });
+  tb.innerHTML = thtml;
+  tb.querySelectorAll("tr").forEach(function(tr){
+    tr.addEventListener("click", function(){
+      var y = parseInt(tr.getAttribute("data-yr"),10);
+      if(y>=2013){ yearRange.value = y; renderYear(y); document.getElementById("h-year").scrollIntoView({behavior:"smooth"}); }
+    });
+  });
+  renderYear(2025);
+
+  /* ---------- 2. AQI explorer ---------- */
+  var AQI=[[2017,18.1],[2018,16.0],[2019,12.9],[2020,10.1],[2021,9.8],[2022,6.4],[2023,6.8],[2024,6.2]];
+  var AQI_FULL=[
+    [2017,21876,39.72,42.20,15.24,2.79,0.05],[2018,21885,42.49,41.50,13.50,2.47,0.04],
+    [2019,21775,47.87,39.23,11.13,1.76,0.00],[2020,21959,35.10,51.84,11.97,1.05,0.04],
+    [2021,21887,36.94,49.34,12.27,1.44,0.00],[2022,21880,43.67,47.45,8.24,0.62,0.01],
+    [2023,21894,37.67,52.62,9.13,0.59,0.00],[2024,22319,39.49,51.42,8.54,0.54,0.00],
+    [2025,22263,42.16,49.41,7.94,0.49,0.00]
+  ];
+  var GRADE_COLORS=["var(--good)","#c9a227","#e07b24","var(--red)","#7a2d8e"];
+  var GRADE_NAMES=["良好 0–50","普通 51–100","敏感族群不健康 101–150","不健康 151–200","非常不健康 201–300"];
+  var aqiRows = document.getElementById("aqi-rows");
+  var rh="";
+  AQI.forEach(function(d){
+    rh += '<button type="button" class="aqi-row" data-yr="'+d[0]+'" aria-pressed="false"><span class="y">'+d[0]+'</span><span class="track"><span class="fill" style="display:block;width:'+(d[1]/20*100).toFixed(1)+'%"></span></span><span class="v">'+d[1].toFixed(1)+'%</span></button>';
+  });
+  // include 2025 row from yearbook calc
+  rh += '<button type="button" class="aqi-row" data-yr="2025" aria-pressed="false"><span class="y">2025</span><span class="track"><span class="fill" style="display:block;width:'+(8.43/20*100).toFixed(1)+'%"></span></span><span class="v">8.4%</span></button>';
+  aqiRows.innerHTML = rh;
+  var aqiTitle = document.getElementById("aqi-detail-title");
+  var aqiStack = document.getElementById("aqi-stack");
+  var aqiLegend = document.getElementById("aqi-detail-legend");
+  function showAqi(yr){
+    aqiRows.querySelectorAll(".aqi-row").forEach(function(r){ r.setAttribute("aria-pressed", r.getAttribute("data-yr")===String(yr) ? "true":"false"); });
+    var row = null;
+    AQI_FULL.forEach(function(r){ if(r[0]===yr) row = r; });
+    if(!row) return;
+    aqiTitle.textContent = yr + " 年 AQI 等級分布（共 " + row[1].toLocaleString("en-US") + " 站日，年報 Table 28 口徑）";
+    var sh = "", lh = "";
+    for(var i=0;i<5;i++){
+      var v = row[2+i];
+      if(v>0) sh += '<div style="width:'+v+'%;background:'+GRADE_COLORS[i]+'"></div>';
+      lh += '<span><i style="background:'+GRADE_COLORS[i]+'"></i>'+GRADE_NAMES[i]+'：'+v.toFixed(2)+'%</span>';
+    }
+    aqiStack.innerHTML = sh;
+    aqiLegend.innerHTML = lh;
+  }
+  aqiRows.querySelectorAll(".aqi-row").forEach(function(r){
+    r.addEventListener("click", function(){ showAqi(parseInt(r.getAttribute("data-yr"),10)); });
+  });
+  showAqi(2024);
+  var at = document.getElementById("aqi-table"), ah="";
+  AQI_FULL.forEach(function(r){
+    ah += "<tr><td>"+r[0]+"</td><td>"+r[1].toLocaleString("en-US")+"</td><td>"+r[2].toFixed(2)+"</td><td>"+r[3].toFixed(2)+"</td><td>"+r[4].toFixed(2)+"</td><td>"+r[5].toFixed(2)+"</td><td>"+r[6].toFixed(2)+"</td></tr>";
+  });
+  at.innerHTML = ah;
+
+  /* ---------- 3+4. Zones & counties ---------- */
+  var ZONES=[
+    {name:"雲嘉南", v18:23.9, v24:16.0},
+    {name:"高屏", v18:22.7, v24:13.5},
+    {name:"中部", v18:20.7, v24:13.5},
+    {name:"竹苗", v18:19.1, v24:12.2},
+    {name:"北部", v18:15.6, v24:11.2},
+    {name:"宜蘭", v18:11.3, v24:8.7},
+    {name:"花東", v18:7.7, v24:7.2},
+    {name:"全國", v18:17.5, v24:12.8}
+  ];
+  var ZONE_MAP={};
+  ZONES.forEach(function(z){ ZONE_MAP[z.name]=z; });
+  ZONE_MAP["離島"]={name:"離島", v18:null, v24:15.3};
+
+  /* Station yearly PM2.5 (manual), 環境統計年報各年版表 1-16（104–106 年版）／表 1-5（107 年版起）: 2013-2025（平鎮站 2015 年 1 月增設，自 2015 年起） */
+  var STATION_SERIES={
+"基隆": [[2013,18.7],[2014,18.1],[2015,17.8],[2016,15.7],[2017,14.3],[2018,13.2],[2019,12.5],[2020,11.1],[2021,11.0],[2022,9.6],[2023,10.7],[2024,10.6],[2025,10.2]],
+    "汐止": [[2013,20.6],[2014,19.6],[2015,19.5],[2016,17.9],[2017,15.8],[2018,14.6],[2019,13.6],[2020,12.2],[2021,12.0],[2022,10.3],[2023,11.6],[2024,11.5],[2025,11.1]],
+    "板橋": [[2013,22.7],[2014,22.4],[2015,21.0],[2016,19.4],[2017,16.4],[2018,16.1],[2019,14.2],[2020,13.0],[2021,12.8],[2022,10.7],[2023,11.9],[2024,12.2],[2025,11.8]],
+    "士林": [[2013,18.8],[2014,19.1],[2015,17.6],[2016,16.6],[2017,14.4],[2018,13.6],[2019,12.2],[2020,11.3],[2021,11.5],[2022,9.2],[2023,10.7],[2024,10.6],[2025,10.5]],
+    "萬華": [[2013,20.7],[2014,20.5],[2015,19.6],[2016,18.1],[2017,16.2],[2018,15.1],[2019,13.5],[2020,12.2],[2021,12.2],[2022,10.1],[2023,11.8],[2024,11.6],[2025,11.4]],
+    "桃園": [[2013,23.8],[2014,22.5],[2015,21.3],[2016,19.8],[2017,17.2],[2018,16.8],[2019,15.0],[2020,13.6],[2021,14.6],[2022,11.6],[2023,13.0],[2024,12.6],[2025,12.6]],
+    "平鎮": [[2015,21.2],[2016,20.1],[2017,17.5],[2018,17.4],[2019,15.2],[2020,13.3],[2021,14.0],[2022,11.8],[2023,13.1],[2024,12.9],[2025,12.9]],
+    "竹東": [[2013,20.1],[2014,20.8],[2015,18.7],[2016,17.9],[2017,15.6],[2018,15.9],[2019,13.4],[2020,12.0],[2021,12.4],[2022,10.1],[2023,12.1],[2024,11.4],[2025,11.4]],
+    "新竹": [[2013,23.3],[2014,23.1],[2015,20.5],[2016,19.8],[2017,17.6],[2018,17.9],[2019,15.6],[2020,13.3],[2021,13.9],[2022,11.6],[2023,13.3],[2024,12.8],[2025,12.5]],
+    "苗栗": [[2013,23.9],[2014,23.6],[2015,21.9],[2016,21.1],[2017,17.6],[2018,18.5],[2019,16.2],[2020,13.4],[2021,14.6],[2022,11.8],[2023,13.9],[2024,12.9],[2025,12.7]],
+    "三義": [[2013,22.2],[2014,22.5],[2015,21.6],[2016,19.4],[2017,16.6],[2018,16.7],[2019,15.0],[2020,12.7],[2021,13.3],[2022,10.7],[2023,13.1],[2024,11.7],[2025,11.5]],
+    "豐原": [[2013,24.0],[2014,23.8],[2015,23.5],[2016,20.1],[2017,18.7],[2018,18.0],[2019,16.4],[2020,14.3],[2021,15.1],[2022,11.2],[2023,14.2],[2024,12.2],[2025,12.2]],
+    "忠明": [[2013,27.4],[2014,27.0],[2015,25.6],[2016,23.5],[2017,19.7],[2018,20.1],[2019,18.0],[2020,15.8],[2021,15.8],[2022,12.7],[2023,15.5],[2024,13.3],[2025,13.9]],
+    "彰化": [[2013,28.2],[2014,27.6],[2015,26.4],[2016,24.5],[2017,20.4],[2018,21.3],[2019,19.1],[2020,16.4],[2021,16.8],[2022,14.1],[2023,16.4],[2024,13.9],[2025,14.9]],
+    "南投": [[2013,30.2],[2014,29.8],[2015,27.8],[2016,24.3],[2017,22.5],[2018,21.4],[2019,19.8],[2020,17.9],[2021,17.7],[2022,14.9],[2023,16.9],[2024,14.5],[2025,15.2]],
+    "斗六": [[2013,34.0],[2014,34.1],[2015,32.3],[2016,28.5],[2017,26.7],[2018,25.0],[2019,23.9],[2020,20.8],[2021,21.4],[2022,18.9],[2023,21.1],[2024,17.5],[2025,18.2]],
+    "朴子": [[2013,29.4],[2014,29.6],[2015,27.1],[2016,25.3],[2017,23.2],[2018,22.1],[2019,20.4],[2020,17.3],[2021,17.8],[2022,16.0],[2023,17.2],[2024,14.8],[2025,15.1]],
+    "嘉義": [[2013,33.5],[2014,34.7],[2015,30.5],[2016,27.3],[2017,26.0],[2018,24.5],[2019,22.9],[2020,20.3],[2021,20.8],[2022,18.9],[2023,19.9],[2024,16.5],[2025,17.1]],
+    "新營": [[2013,31.5],[2014,30.6],[2015,28.4],[2016,26.0],[2017,24.2],[2018,23.2],[2019,21.4],[2020,18.3],[2021,18.8],[2022,16.8],[2023,18.0],[2024,15.4],[2025,15.8]],
+    "臺南": [[2013,30.8],[2014,29.8],[2015,27.4],[2016,26.3],[2017,23.8],[2018,22.7],[2019,21.4],[2020,18.2],[2021,18.5],[2022,17.6],[2023,18.0],[2024,15.7],[2025,16.2]],
+    "美濃": [[2013,28.2],[2014,27.7],[2015,26.1],[2016,21.7],[2017,23.0],[2018,19.7],[2019,18.7],[2020,16.4],[2021,16.8],[2022,14.9],[2023,15.5],[2024,14.3],[2025,13.9]],
+    "前金": [[2013,33.2],[2014,31.2],[2015,28.5],[2016,26.2],[2017,26.2],[2018,23.8],[2019,22.3],[2020,20.1],[2021,20.2],[2022,18.9],[2023,18.1],[2024,16.8],[2025,17.3]],
+    "屏東": [[2013,33.6],[2014,31.6],[2015,29.7],[2016,25.8],[2017,27.8],[2018,23.9],[2019,22.3],[2020,19.9],[2021,19.9],[2022,18.5],[2023,18.0],[2024,16.7],[2025,16.9]],
+    "恆春": [[2013,9.7],[2014,9.7],[2015,9.6],[2016,8.7],[2017,7.1],[2018,7.4],[2019,7.6],[2020,6.2],[2021,6.0],[2022,5.4],[2023,6.4],[2024,6.3],[2025,6.1]],
+    "臺東": [[2013,10.9],[2014,11.3],[2015,10.4],[2016,9.3],[2017,8.3],[2018,8.1],[2019,8.5],[2020,6.8],[2021,6.7],[2022,5.6],[2023,6.5],[2024,6.6],[2025,6.5]],
+    "花蓮": [[2013,13.1],[2014,13.7],[2015,12.5],[2016,10.7],[2017,9.8],[2018,9.2],[2019,9.4],[2020,7.7],[2021,8.1],[2022,6.7],[2023,7.9],[2024,7.9],[2025,7.5]],
+    "宜蘭": [[2013,15.3],[2014,15.2],[2015,15.2],[2016,12.5],[2017,11.8],[2018,10.6],[2019,10.6],[2020,9.0],[2021,9.2],[2022,7.5],[2023,8.6],[2024,8.7],[2025,8.2]],
+    "馬公": [[2013,20.2],[2014,16.8],[2015,17.0],[2016,15.8],[2017,15.3],[2018,14.6],[2019,13.8],[2020,11.4],[2021,11.7],[2022,10.3],[2023,11.6],[2024,11.1],[2025,11.7]],
+    "金門": [[2013,33.1],[2014,32.8],[2015,28.9],[2016,26.6],[2017,24.2],[2018,22.9],[2019,22.5],[2020,18.3],[2021,17.8],[2022,16.4],[2023,17.0],[2024,17.5],[2025,17.0]],
+    "馬祖": [[2013,27.3],[2014,24.2],[2015,24.2],[2016,22.0],[2017,20.5],[2018,19.2],[2019,19.7],[2020,17.4],[2021,16.6],[2022,15.6],[2023,16.2],[2024,17.4],[2025,16.3]],
+    "陽明": [[2013,11.6],[2014,13.2],[2015,11.6],[2016,10.3],[2017,9.9],[2018,8.8],[2019,8.0],[2020,6.9],[2021,7.9],[2022,5.7],[2023,7.1],[2024,7.4],[2025,7.1]]
+  };
+  var NATIONAL_MANUAL=[[2013,24.0],[2014,23.6],[2015,22.0],[2016,20.0],[2017,18.3],[2018,17.5],[2019,16.2],[2020,14.1],[2021,14.4],[2022,12.4],[2023,13.7],[2024,12.8],[2025,12.8]];
+  var COUNTY_SERIES={
+"基隆市": [[2013,18.7],[2014,18.1],[2015,17.8],[2016,15.7],[2017,14.3],[2018,13.2],[2019,12.5],[2020,11.1],[2021,11.0],[2022,9.6],[2023,10.7],[2024,10.6],[2025,10.2]],
+    "臺北市": [[2013,17.0],[2014,17.6],[2015,16.3],[2016,15.0],[2017,13.5],[2018,12.5],[2019,11.2],[2020,10.1],[2021,10.5],[2022,8.3],[2023,9.9],[2024,9.9],[2025,9.7]],
+    "新北市": [[2013,21.7],[2014,21.0],[2015,20.3],[2016,18.7],[2017,16.1],[2018,15.4],[2019,13.9],[2020,12.6],[2021,12.4],[2022,10.5],[2023,11.8],[2024,11.8],[2025,11.4]],
+    "桃園市": [[2013,23.8],[2014,22.5],[2015,21.3],[2016,20.0],[2017,17.4],[2018,17.1],[2019,15.1],[2020,13.4],[2021,14.3],[2022,11.7],[2023,13.1],[2024,12.8],[2025,12.8]],
+    "新竹縣": [[2013,20.1],[2014,20.8],[2015,18.7],[2016,17.9],[2017,15.6],[2018,15.9],[2019,13.4],[2020,12.0],[2021,12.4],[2022,10.1],[2023,12.1],[2024,11.4],[2025,11.4]],
+    "新竹市": [[2013,23.3],[2014,23.1],[2015,20.5],[2016,19.8],[2017,17.6],[2018,17.9],[2019,15.6],[2020,13.3],[2021,13.9],[2022,11.6],[2023,13.3],[2024,12.8],[2025,12.5]],
+    "苗栗縣": [[2013,23.0],[2014,23.1],[2015,21.8],[2016,20.3],[2017,17.1],[2018,17.6],[2019,15.6],[2020,13.1],[2021,13.9],[2022,11.2],[2023,13.5],[2024,12.3],[2025,12.1]],
+    "臺中市": [[2013,25.7],[2014,25.4],[2015,24.6],[2016,21.8],[2017,19.2],[2018,19.1],[2019,17.2],[2020,15.1],[2021,15.4],[2022,11.9],[2023,14.8],[2024,12.8],[2025,13.1]],
+    "彰化縣": [[2013,28.2],[2014,27.6],[2015,26.4],[2016,24.5],[2017,20.4],[2018,21.3],[2019,19.1],[2020,16.4],[2021,16.8],[2022,14.1],[2023,16.4],[2024,13.9],[2025,14.9]],
+    "南投縣": [[2013,30.2],[2014,29.8],[2015,27.8],[2016,24.3],[2017,22.5],[2018,21.4],[2019,19.8],[2020,17.9],[2021,17.7],[2022,14.9],[2023,16.9],[2024,14.5],[2025,15.2]],
+    "雲林縣": [[2013,34.0],[2014,34.1],[2015,32.3],[2016,28.5],[2017,26.7],[2018,25.0],[2019,23.9],[2020,20.8],[2021,21.4],[2022,18.9],[2023,21.1],[2024,17.5],[2025,18.2]],
+    "嘉義縣": [[2013,29.4],[2014,29.6],[2015,27.1],[2016,25.3],[2017,23.2],[2018,22.1],[2019,20.4],[2020,17.3],[2021,17.8],[2022,16.0],[2023,17.2],[2024,14.8],[2025,15.1]],
+    "嘉義市": [[2013,33.5],[2014,34.7],[2015,30.5],[2016,27.3],[2017,26.0],[2018,24.5],[2019,22.9],[2020,20.3],[2021,20.8],[2022,18.9],[2023,19.9],[2024,16.5],[2025,17.1]],
+    "臺南市": [[2013,31.2],[2014,30.2],[2015,27.9],[2016,26.2],[2017,24.0],[2018,22.9],[2019,21.4],[2020,18.2],[2021,18.6],[2022,17.2],[2023,18.0],[2024,15.6],[2025,16.0]],
+    "高雄市": [[2013,30.7],[2014,29.5],[2015,27.3],[2016,24.0],[2017,24.6],[2018,21.8],[2019,20.5],[2020,18.2],[2021,18.5],[2022,16.9],[2023,16.8],[2024,15.6],[2025,15.6]],
+    "屏東縣": [[2013,21.7],[2014,20.7],[2015,19.7],[2016,17.3],[2017,17.5],[2018,15.6],[2019,15.0],[2020,13.0],[2021,12.9],[2022,11.9],[2023,12.2],[2024,11.5],[2025,11.5]],
+    "臺東縣": [[2013,10.9],[2014,11.3],[2015,10.4],[2016,9.3],[2017,8.3],[2018,8.1],[2019,8.5],[2020,6.8],[2021,6.7],[2022,5.6],[2023,6.5],[2024,6.6],[2025,6.5]],
+    "花蓮縣": [[2013,13.1],[2014,13.7],[2015,12.5],[2016,10.7],[2017,9.8],[2018,9.2],[2019,9.4],[2020,7.7],[2021,8.1],[2022,6.7],[2023,7.9],[2024,7.9],[2025,7.5]],
+    "宜蘭縣": [[2013,15.3],[2014,15.2],[2015,15.2],[2016,12.5],[2017,11.8],[2018,10.6],[2019,10.6],[2020,9.0],[2021,9.2],[2022,7.5],[2023,8.6],[2024,8.7],[2025,8.2]],
+    "澎湖縣": [[2013,20.2],[2014,16.8],[2015,17.0],[2016,15.8],[2017,15.3],[2018,14.6],[2019,13.8],[2020,11.4],[2021,11.7],[2022,10.3],[2023,11.6],[2024,11.1],[2025,11.7]],
+    "金門縣": [[2013,33.1],[2014,32.8],[2015,28.9],[2016,26.6],[2017,24.2],[2018,22.9],[2019,22.5],[2020,18.3],[2021,17.8],[2022,16.4],[2023,17.0],[2024,17.5],[2025,17.0]],
+    "連江縣": [[2013,27.3],[2014,24.2],[2015,24.2],[2016,22.0],[2017,20.5],[2018,19.2],[2019,19.7],[2020,17.4],[2021,16.6],[2022,15.6],[2023,16.2],[2024,17.4],[2025,16.3]]
+  };
+  var COUNTY_STATIONS={
+    "基隆市":["基隆"],"臺北市":["士林","萬華","陽明"],"新北市":["汐止","板橋"],"桃園市":["桃園","平鎮"],
+    "新竹縣":["竹東"],"新竹市":["新竹"],"苗栗縣":["苗栗","三義"],"臺中市":["豐原","忠明"],"彰化縣":["彰化"],
+    "南投縣":["南投"],"雲林縣":["斗六"],"嘉義縣":["朴子"],"嘉義市":["嘉義"],"臺南市":["新營","臺南"],
+    "高雄市":["美濃","前金"],"屏東縣":["屏東","恆春"],"臺東縣":["臺東"],"花蓮縣":["花蓮"],"宜蘭縣":["宜蘭"],
+    "澎湖縣":["馬公"],"金門縣":["金門"],"連江縣":["馬祖"]
+  };
+  var COUNTIES=[
+    {name:"基隆市", zone:"北部"},{name:"臺北市", zone:"北部"},{name:"新北市", zone:"北部"},{name:"桃園市", zone:"北部"},
+    {name:"新竹縣", zone:"竹苗"},{name:"新竹市", zone:"竹苗"},{name:"苗栗縣", zone:"竹苗"},
+    {name:"臺中市", zone:"中部"},{name:"彰化縣", zone:"中部"},{name:"南投縣", zone:"中部"},
+    {name:"雲林縣", zone:"雲嘉南"},{name:"嘉義縣", zone:"雲嘉南"},{name:"嘉義市", zone:"雲嘉南"},{name:"臺南市", zone:"雲嘉南"},
+    {name:"高雄市", zone:"高屏"},{name:"屏東縣", zone:"高屏"},
+    {name:"宜蘭縣", zone:"宜蘭"},{name:"花蓮縣", zone:"花東"},{name:"臺東縣", zone:"花東"},
+    {name:"澎湖縣", zone:"離島"},{name:"金門縣", zone:"離島"},{name:"連江縣", zone:"離島"}
+  ];
+  COUNTIES.forEach(function(c){
+    c.series = COUNTY_SERIES[c.name];
+    c.stations = COUNTY_STATIONS[c.name].map(function(sn){
+      var s = STATION_SERIES[sn];
+      return [sn, s[s.length-1][1]];
+    });
+    c.v2013 = c.series[0][1];
+    c.v2025 = c.series[c.series.length-1][1];
+    c.chg = (c.v2025-c.v2013)/c.v2013*100;
+  });
+  var COUNTY_MAP={};
+  COUNTIES.forEach(function(c){ COUNTY_MAP[c.name]=c; });
+
+  /* Generic multi-line chart. lines: [{label,color,data:[[yr,v]],dash}] ; onPick(label, yr, v) */
+  var ML_COLORS=["#0d7a68","#b3372e","#2b6ea6","#b96a00","#7a5aa6","#4a7d2b"];
+  function drawMulti(el, lines, onPick, unit){
+    var U = (unit===undefined ? "µg/m³" : unit);
+    var W=920,H=360,L=52,R=16,T=26,B=38,iw=W-L-R,ih=H-T-B;
+    var allY=[], allV=[];
+    lines.forEach(function(ln){ ln.data.forEach(function(d){ allY.push(d[0]); allV.push(d[1]); }); });
+    var x0=Math.min.apply(null,allY), x1=Math.max.apply(null,allY);
+    var min=Math.min.apply(null,allV), max=Math.max.apply(null,allV);
+    var pad=(max-min)*0.15||1; min=Math.max(0,min-pad); max=max+pad;
+    function X(yr){ return L+(yr-x0)/((x1-x0)||1)*iw; }
+    function Y(v){ return T+(max-v)/(max-min)*ih; }
+    var svg='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="多條序列比較圖">';
+    for(var i=0;i<=4;i++){
+      var gv=min+(max-min)*i/4, gy=Y(gv);
+      svg+='<line x1="'+L+'" y1="'+gy+'" x2="'+(W-R)+'" y2="'+gy+'" stroke="var(--chart-grid)" stroke-width="1"/>';
+      svg+='<text class="axis-lbl" x="'+(L-8)+'" y="'+(gy+4)+'" text-anchor="end">'+fmt(Math.round(gv*10)/10)+'</text>';
+    }
+    for(var yr=x0; yr<=x1; yr++){
+      svg+='<text class="axis-lbl" x="'+X(yr)+'" y="'+(H-12)+'" text-anchor="middle">'+yr+'</text>';
+    }
+    if(x0<=2020 && x1>=2021){
+      var cstep2=iw/((x1-x0)||1), cbx=X(2020)-cstep2/2;
+      svg+='<rect x="'+cbx+'" y="'+T+'" width="'+(cstep2*2)+'" height="'+ih+'" fill="var(--amber)" opacity="0.10"/>';
+      svg+='<text class="axis-lbl" style="fill:var(--amber);font-weight:700" x="'+(cbx+cstep2)+'" y="'+(T+ih-6)+'" text-anchor="middle">Covid-19 期間</text>';
+    }
+    lines.forEach(function(ln, li){
+      var pts=ln.data.map(function(d){ return X(d[0]).toFixed(1)+","+Y(d[1]).toFixed(1); }).join(" ");
+      svg+='<polyline points="'+pts+'" fill="none" stroke="'+ln.color+'" stroke-width="'+(ln.dash?2:3)+'" stroke-linejoin="round" stroke-linecap="round"'+(ln.dash?' stroke-dasharray="6 4" opacity="0.75"':"")+'/>';
+      var last=ln.data[ln.data.length-1];
+      svg+='<text class="axis-lbl" style="font-weight:700;fill:'+ln.color+'" x="'+Math.min(X(last[0])+8,W-4)+'" y="'+(Y(last[1])+4)+'" text-anchor="end">'+ln.label+" "+fmt(last[1])+'</text>';
+      ln.data.forEach(function(d, di){
+        svg+='<g class="pt" data-line="'+li+'" data-idx="'+di+'" tabindex="0" role="button" aria-label="'+ln.label+" "+d[0]+" 年 "+fmt(d[1])+(U?" "+U:"")+'">'
+          +'<circle cx="'+X(d[0])+'" cy="'+Y(d[1])+'" r="13" fill="transparent"/>'
+          +'<circle class="core" cx="'+X(d[0])+'" cy="'+Y(d[1])+'" r="5" style="stroke:'+ln.color+'"/></g>';
+      });
+    });
+    svg+="</svg>";
+    el.innerHTML=svg;
+    el.querySelectorAll(".pt").forEach(function(g){
+      var ln=lines[parseInt(g.getAttribute("data-line"),10)];
+      var d=ln.data[parseInt(g.getAttribute("data-idx"),10)];
+      function pick(){ onPick(ln.label, d[0], d[1]); }
+      g.addEventListener("click", pick);
+      g.addEventListener("keydown", function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); pick(); } });
+    });
+  }
+  function seriesAt(data, yr){
+    for(var i=0;i<data.length;i++){ if(data[i][0]===yr) return data[i][1]; }
+    return undefined;
+  }
+
+  // County compare
+  var selA = document.getElementById("county-a"), selB = document.getElementById("county-b");
+  var opts = COUNTIES.map(function(c){ return '<option value="'+c.name+'">'+c.name+'（'+c.zone+'區）</option>'; }).join("");
+  selA.innerHTML = opts; selB.innerHTML = opts;
+  selA.value = "高雄市"; selB.value = "臺東縣";
+  function countyBox(c){
+    var z = ZONE_MAP[c.zone];
+    var stHtml = c.stations.map(function(s){ return s[0]+" "+fmt1(s[1]); }).join("、");
+    return '<div class="cmp-box"><h3>'+c.name+'</h3><div class="zone-name">所屬空品區：'+c.zone+'</div>'
+      + '<div class="big">'+fmt1(c.v2025)+' <small>µg/m³</small></div><div class="note">2025 年 PM2.5 年均（手動站平均）</div>'
+      + '<dl>'
+      + '<div><dt>2013 年年均</dt><dd>'+fmt1(c.v2013)+' µg/m³</dd></div>'
+      + '<div><dt>2013 → 2025 變化</dt><dd>'+c.chg.toFixed(0)+'%</dd></div>'
+      + '<div><dt>手動測站（2025）</dt><dd>'+stHtml+'</dd></div>'
+      + '<div><dt>空品區 2024 年均</dt><dd>'+fmt1(z.v24)+' µg/m³</dd></div>'
+      + '<div><dt>全國 2025 年均</dt><dd>12.8 µg/m³</dd></div>'
+      + '</dl></div>';
+  }
+  var countyChartEl = document.getElementById("county-chart");
+  var countyNote = document.getElementById("county-chart-note");
+  function renderCompare(){
+    var a = COUNTY_MAP[selA.value], b = COUNTY_MAP[selB.value];
+    document.getElementById("cmp-grid").innerHTML = countyBox(a) + countyBox(b);
+    var lines = [
+      {label:a.name, color:ML_COLORS[0], data:a.series},
+      {label:"全國平均", color:"#8a9ba0", data:NATIONAL_MANUAL, dash:true}
+    ];
+    if(b.name!==a.name) lines.splice(1,0,{label:b.name, color:ML_COLORS[1], data:b.series});
+    drawMulti(countyChartEl, lines, function(label, yr, v){
+      var parts=[yr+" 年："+label+" "+fmt1(v)+" µg/m³"];
+      if(b.name!==a.name){
+        var va=seriesAt(a.series,yr), vb=seriesAt(b.series,yr);
+        if(va!==undefined && vb!==undefined) parts.push(a.name+" "+fmt1(va)+" vs "+b.name+" "+fmt1(vb)+"，差 "+fmt1(Math.abs(va-vb))+" µg/m³");
+      }
+      countyNote.textContent = parts.join("；")+"。（灰色虛線為全國手動站平均）";
+    });
+    var vs = document.getElementById("vs-line");
+    if(a.name===b.name){ vs.textContent = "你選了同一個縣市——換一個比較對象，兩條曲線的差距才看得出來。"; return; }
+    var hi = a.v2025>=b.v2025 ? a : b, lo = hi===a ? b : a;
+    var diff = Math.round((hi.v2025-lo.v2025)*10)/10;
+    var gap13 = Math.round(Math.abs(a.v2013-b.v2013)*10)/10;
+    vs.innerHTML = "<b>怎麼讀這組對照：</b>2025 年 "+hi.name+"（"+fmt1(hi.v2025)+"）比 "+lo.name+"（"+fmt1(lo.v2025)+"）高 "+fmt1(diff)+" µg/m³；2013 年兩地差距是 "+fmt1(gap13)+" µg/m³——對照上方曲線看：差距是在縮小還是擴大？兩地 2013→2025 的變化分別是 "+a.name+" "+a.chg.toFixed(0)+"%、"+b.name+" "+b.chg.toFixed(0)+"%。"
+      + (a.zone===b.zone ? "兩者同屬"+a.zone+"空品區，差距主要反映縣市境內的站點位置與在地排放。" : "兩者分屬"+a.zone+"與"+b.zone+"空品區，區域條件本身就不同。");
+  }
+  selA.addEventListener("change", renderCompare);
+  selB.addEventListener("change", renderCompare);
+  renderCompare();
+
+  /* ---------- 4. Power plants & industrial areas ---------- */
+  var PLANT_GROUPS=[
+    { id:"taichung", label:"台中火力發電廠周邊", stations:["彰化","忠明","豐原","南投"], autoExtra:["沙鹿"],
+      desc:"台中電廠位於臺中市龍井區，廠區本身沒有手動站。手動站中以彰化站（電廠南方、彰化市）與臺中市的忠明、豐原站最具代表性；南投站位於電廠東南內陸、冬季常處下風處，一併列入對照。試著比較：四站的曲線是否同步？彰化與南投在 2018 年都高於 21 µg/m³，2025 年降到多少？切換到 PM10、SO₂、NO₂ 或 AQI 時，會多出沙鹿自動站——它就在龍井隔壁，是自動站裡離電廠最近的一個。" },
+    { id:"mailiao", label:"六輕麥寮・雲林周邊", stations:["斗六","朴子","嘉義"], autoExtra:["崙背"],
+      desc:"六輕工業區位於雲林縣麥寮鄉，麥寮本身沒有手動站（崙背為自動站，不在表 1-5）。雲林縣唯一手動站是斗六（縣境東側），另以嘉義縣朴子、嘉義市兩站對照六輕南方的沿海與都市。斗六 2013 年 34.0 µg/m³ 是全國手動站最高，2018 年 25.0 仍居首位，它的曲線怎麼走，自己拉拉看。切換到 PM10、SO₂、NO₂ 或 AQI 時，會多出崙背自動站（麥寮東南側）。" },
+    { id:"kaohsiung", label:"高雄石化・鋼鐵周邊", stations:["前金","美濃","屏東"], autoExtra:["林園"],
+      desc:"高雄的石化（林園、大社）、鋼鐵（小港中鋼）與港區集中在西南沿海；手動站前金位於市區、鄰近港區，美濃在東北郊區，屏東站在高屏溪以南。三站對照可以看市區與郊區的差距變化：2018 年前金 23.8、美濃 19.7，2025 年呢？切換到 PM10、SO₂、NO₂ 或 AQI 時，會多出林園自動站——它就在林園石化工業區內，SO₂ 早期是全組最高。" },
+    { id:"taoyuan", label:"桃園工業帶周邊", stations:["桃園","平鎮"],
+      desc:"桃園有觀音、大園、龜山等多個工業區，手動站為桃園與平鎮兩站（皆屬市區型測站）。桃園市同時是本頁縣市序列中 2021 年少數回升的縣市之一，對照曲線看它與全國平均的相對位置怎麼變。" },
+    { id:"nantou", label:"竹科周邊（新竹）", stations:["新竹","竹東"],
+      desc:"新竹科學園區周邊的手動站為新竹（市區）與竹東兩站。竹科以電力與製程排放為主、燃燒源比例與石化/燃煤不同，這組的濃度水準與變化幅度，與前幾組重工業周邊比起來如何？" },
+    { id:"linkou", label:"林口火力發電廠周邊", stations:["板橋","桃園"], autoExtra:["林口"],
+      desc:"林口電廠位於新北市林口區沿海，是燃煤電廠：3 部超超臨界新機組（合計 240 萬瓩）於 2016–2019 年間陸續商轉，取代舊機組——本頁序列的前段正好涵蓋它擴建商轉的期間。林口本身沒有手動站，最近的手動站是東南方的板橋與南方的桃園兩站：板橋 2013 年 22.7 → 2025 年 11.8 µg/m³，桃園 23.8 → 12.6 µg/m³。新機組商轉期間，周邊濃度仍一路下降，和台中電廠組對照看看兩者的走法像不像。切換到 PM10、SO₂、NO₂ 或 AQI 時，會多出林口自動站本身——電廠所在地的自動監測，可以直接看新機組商轉前後當地的 SO₂ 與 NO₂。" },
+    { id:"xingda", label:"興達火力發電廠周邊（興達港）", stations:["臺南","前金"],
+      desc:"興達電廠位於高雄市永安區、興達港旁，是燃煤與燃氣複循環並存的大型電廠（總裝置容量約 430 萬瓩），位在臺南與高雄交界的沿海。永安、茄萣本身沒有手動站，最近的手動站是北方的臺南站與南方向的高雄市區前金站，兩站正好一北一南夾住電廠：臺南 2013 年 30.8 → 2025 年 16.2 µg/m³，前金 33.2 → 17.3 µg/m³，都是南部偏高的一群。本組與「高雄石化・鋼鐵周邊」共用前金站，對照兩組可以看同一站在不同污染源敘事下的位置。" },
+    { id:"control", label:"對照組：低污染地區", stations:["恆春","臺東","花蓮","陽明"],
+      desc:"對照組選全台濃度最低的手動站：恆春（背景性質）、臺東、花蓮與臺北市陽明公園站。它們的 2018 年值約 7–9 µg/m³——把這組的曲線和前面任一工業周邊組比，差距有多少是「本來就存在」的背景差，多少是這幾年才拉開或縮小的？" }
+  ];
+  /* Plant-section multi-pollutant series: PM10/SO2/NO2 = 一般自動測站年均（環境部統計查詢網「空氣污染物濃度_監測資料」，2013–2025）；AQI = 每日 AQI 年平均（「空氣品質指標-新標準」，2020–2025，新標準回溯計算）。「全國」為該資料集總計欄，與第一節全國序列逐年核對一致。陽明站無自動監測值，未列入。 */
+  var PLANT_AUTO={
+    pm10:{
+      "全國":[[2013,53.1],[2014,52],[2015,47.1],[2016,42.9],[2017,44],[2018,42.6],[2019,35.7],[2020,30.1],[2021,31.2],[2022,26.1],[2023,30.3],[2024,28.1],[2025,28.4]],
+      "板橋":[[2013,44.8],[2014,46.9],[2015,44.6],[2016,41.2],[2017,38],[2018,37.6],[2019,29.3],[2020,24.4],[2021,24.7],[2022,19.7],[2023,23.8],[2024,22.5],[2025,22.1]],
+      "桃園":[[2013,44.3],[2014,44.5],[2015,39.4],[2016,38],[2017,36.8],[2018,37.6],[2019,29.3],[2020,25.5],[2021,26.5],[2022,21.1],[2023,26.2],[2024,23.1],[2025,23.2]],
+      "平鎮":[[2013,54.3],[2014,55.5],[2015,47.1],[2016,43],[2017,41.3],[2018,42.1],[2019,31.3],[2020,27],[2021,26.2],[2022,21],[2023,26],[2024,24.1],[2025,24.9]],
+      "新竹":[[2013,45.1],[2014,43.5],[2015,38.7],[2016,39.7],[2017,36],[2018,35.5],[2019,33.6],[2020,25.8],[2021,26.8],[2022,21.4],[2023,25.2],[2024,21.8],[2025,22.9]],
+      "竹東":[[2013,39.2],[2014,44.5],[2015,39],[2016,35],[2017,33.9],[2018,35],[2019,28],[2020,22.8],[2021,22.4],[2022,18.7],[2023,22.6],[2024,20.6],[2025,20.6]],
+      "豐原":[[2013,47.8],[2014,45.2],[2015,36.8],[2016,31.4],[2017,34.9],[2018,35.6],[2019,30.8],[2020,26.1],[2021,28.8],[2022,21.7],[2023,26.6],[2024,23.1],[2025,21.8]],
+      "忠明":[[2013,48.9],[2014,49.6],[2015,43.5],[2016,39.1],[2017,37],[2018,36.8],[2019,30.8],[2020,27.4],[2021,30.6],[2022,24.2],[2023,30.1],[2024,26.6],[2025,25.9]],
+      "彰化":[[2013,54.6],[2014,53.5],[2015,47.8],[2016,46.1],[2017,43.8],[2018,45.1],[2019,35.2],[2020,29.4],[2021,32.5],[2022,29],[2023,36.1],[2024,27.8],[2025,27]],
+      "南投":[[2013,59.6],[2014,61.4],[2015,57.8],[2016,50.9],[2017,50.3],[2018,47.3],[2019,39.3],[2020,33.2],[2021,33.8],[2022,29],[2023,33.1],[2024,29.8],[2025,29.1]],
+      "斗六":[[2013,62.7],[2014,59.8],[2015,55.2],[2016,48.5],[2017,50.9],[2018,49.9],[2019,44],[2020,39.3],[2021,40.9],[2022,35.8],[2023,40.9],[2024,35.8],[2025,36]],
+      "朴子":[[2013,79.6],[2014,76],[2015,67.7],[2016,61.3],[2017,66.8],[2018,65.8],[2019,49],[2020,39.8],[2021,40.9],[2022,33.3],[2023,38],[2024,35.6],[2025,34.6]],
+      "嘉義":[[2013,68.4],[2014,65.1],[2015,59.7],[2016,54.1],[2017,56.3],[2018,54],[2019,44.3],[2020,37.6],[2021,40.4],[2022,35.4],[2023,39.7],[2024,32.9],[2025,32.3]],
+      "臺南":[[2013,69.8],[2014,63.2],[2015,50.3],[2016,46.5],[2017,51.8],[2018,52],[2019,46.8],[2020,37.8],[2021,41.9],[2022,34.5],[2023,38.3],[2024,36],[2025,36]],
+      "前金":[[2013,74.3],[2014,67.9],[2015,63.5],[2016,55.4],[2017,59.2],[2018,56.4],[2019,45.6],[2020,39.7],[2021,39.7],[2022,34.8],[2023,38.8],[2024,38.2],[2025,38.8]],
+      "美濃":[[2013,52.6],[2014,51.1],[2015,47.7],[2016,39.9],[2017,48.5],[2018,47.1],[2019,41.5],[2020,31.9],[2021,32.6],[2022,29.5],[2023,32.4],[2024,30.2],[2025,28.3]],
+      "屏東":[[2013,65.8],[2014,62.1],[2015,56.7],[2016,50],[2017,55.5],[2018,50.9],[2019,46.2],[2020,40.5],[2021,41.3],[2022,36.2],[2023,38.6],[2024,36.5],[2025,36.9]],
+      "恆春":[[2013,28.4],[2014,30.2],[2015,28.6],[2016,25.9],[2017,26.5],[2018,23.7],[2019,17.9],[2020,13.1],[2021,13.9],[2022,10.5],[2023,12.4],[2024,14.8],[2025,14.4]],
+      "臺東":[[2013,31.1],[2014,26.9],[2015,23.9],[2016,25.4],[2017,27.6],[2018,25.9],[2019,20.3],[2020,17],[2021,18.4],[2022,16.4],[2023,16.6],[2024,18],[2025,18.9]],
+      "花蓮":[[2013,28.1],[2014,30.5],[2015,28.5],[2016,28.1],[2017,26.1],[2018,27.6],[2019,22.2],[2020,20.1],[2021,18.2],[2022,15.7],[2023,19.4],[2024,19],[2025,17]],
+      "林口":[[2013,39.1],[2014,41.9],[2015,42.2],[2016,43.4],[2017,42.3],[2018,38.4],[2019,27.9],[2020,23.3],[2021,24],[2022,17.7],[2023,22.8],[2024,20.2],[2025,22.1]],
+      "沙鹿":[[2013,50],[2014,53.7],[2015,50.7],[2016,45.9],[2017,39.7],[2018,39.4],[2019,32],[2020,27.1],[2021,31.3],[2022,26.4],[2023,32.6],[2024,29.8],[2025,29.8]],
+      "崙背":[[2013,64.9],[2014,63],[2015,54],[2016,50.3],[2017,57.4],[2018,52.6],[2019,46.3],[2020,41.7],[2021,43.4],[2022,35.5],[2023,42],[2024,40.4],[2025,38.1]],
+      "林園":[[2013,42.3],[2014,40],[2015,42.4],[2016,37.7],[2017,42.4],[2018,55.2],[2019,52],[2020,45.7],[2021,46.5],[2022,41.6],[2023,43.6],[2024,43],[2025,43.1]]
+    },
+    so2:{
+      "全國":[[2013,3.45],[2014,3.4],[2015,3.13],[2016,2.97],[2017,2.88],[2018,2.71],[2019,2.3],[2020,2.14],[2021,1.91],[2022,1.28],[2023,1.22],[2024,1.18],[2025,1.15]],
+      "板橋":[[2013,4],[2014,4.02],[2015,3.7],[2016,3.61],[2017,3.44],[2018,2.96],[2019,2.88],[2020,2.4],[2021,1.99],[2022,1.03],[2023,0.78],[2024,0.84],[2025,1.06]],
+      "桃園":[[2013,6.3],[2014,5.54],[2015,4.63],[2016,4.91],[2017,4.4],[2018,5.06],[2019,3.9],[2020,3.5],[2021,2.96],[2022,1.91],[2023,1.37],[2024,1.37],[2025,1.14]],
+      "平鎮":[[2013,4.7],[2014,4.11],[2015,3.5],[2016,3.09],[2017,2.99],[2018,2.93],[2019,2.5],[2020,2.29],[2021,1.94],[2022,1.17],[2023,0.99],[2024,0.9],[2025,0.74]],
+      "新竹":[[2013,3],[2014,2.68],[2015,2.63],[2016,2.48],[2017,2.3],[2018,2.04],[2019,2.04],[2020,2],[2021,1.62],[2022,0.97],[2023,0.9],[2024,1.21],[2025,1.4]],
+      "竹東":[[2013,2.4],[2014,2.27],[2015,2.2],[2016,1.99],[2017,1.73],[2018,1.89],[2019,1.61],[2020,1.56],[2021,0],[2022,0.69],[2023,0.69],[2024,0.63],[2025,0.75]],
+      "豐原":[[2013,3.8],[2014,2.92],[2015,2.72],[2016,2.67],[2017,2.57],[2018,2.29],[2019,1.79],[2020,1.67],[2021,1.76],[2022,1.21],[2023,1.74],[2024,1.32],[2025,1.22]],
+      "忠明":[[2013,3],[2014,3.19],[2015,2.89],[2016,2.47],[2017,2.56],[2018,2.38],[2019,2.28],[2020,2.15],[2021,1.85],[2022,0],[2023,1.46],[2024,1.37],[2025,1.42]],
+      "彰化":[[2013,3.9],[2014,3.96],[2015,3.67],[2016,3.3],[2017,3.25],[2018,3.29],[2019,2.66],[2020,2.67],[2021,3.31],[2022,1.48],[2023,1.47],[2024,1.15],[2025,1.2]],
+      "南投":[[2013,2.5],[2014,2.52],[2015,2.44],[2016,2.43],[2017,2.18],[2018,2.18],[2019,2.01],[2020,1.94],[2021,2.2],[2022,1.39],[2023,1.13],[2024,0.91],[2025,1.13]],
+      "斗六":[[2013,3.4],[2014,3.46],[2015,3.21],[2016,3.05],[2017,2.8],[2018,2.69],[2019,2.32],[2020,2.25],[2021,2.36],[2022,1.62],[2023,1.59],[2024,1.45],[2025,1.44]],
+      "朴子":[[2013,3.1],[2014,3.29],[2015,3.04],[2016,2.93],[2017,2.92],[2018,2.74],[2019,2.45],[2020,2.41],[2021,1.81],[2022,1.54],[2023,1.7],[2024,1.53],[2025,1.08]],
+      "嘉義":[[2013,3.4],[2014,3.42],[2015,3.07],[2016,3.14],[2017,3.41],[2018,3.45],[2019,2.53],[2020,2.19],[2021,2.32],[2022,2.29],[2023,2.01],[2024,1.99],[2025,2.04]],
+      "臺南":[[2013,3.7],[2014,3.76],[2015,3.3],[2016,3.07],[2017,2.93],[2018,2.77],[2019,2.57],[2020,2.35],[2021,2.01],[2022,1.11],[2023,0.89],[2024,1.11],[2025,1.05]],
+      "前金":[[2013,5],[2014,4.56],[2015,4.12],[2016,4.06],[2017,3.82],[2018,3.17],[2019,2.63],[2020,2.79],[2021,2.07],[2022,1.47],[2023,1.28],[2024,1.18],[2025,1.02]],
+      "美濃":[[2013,1.9],[2014,2.06],[2015,1.91],[2016,1.68],[2017,1.8],[2018,1.69],[2019,1.49],[2020,1.55],[2021,1.69],[2022,0.95],[2023,0.87],[2024,0.8],[2025,0.83]],
+      "屏東":[[2013,3.4],[2014,3.27],[2015,2.9],[2016,2.66],[2017,2.97],[2018,2.66],[2019,2.19],[2020,2.03],[2021,1.94],[2022,1.36],[2023,1.35],[2024,1.22],[2025,1.11]],
+      "恆春":[[2013,1.3],[2014,1.42],[2015,1.33],[2016,1.19],[2017,1.63],[2018,1.7],[2019,1.16],[2020,0.8],[2021,1.09],[2022,0.81],[2023,0.55],[2024,0.76],[2025,0.8]],
+      "臺東":[[2013,1.3],[2014,1.34],[2015,1.35],[2016,1.29],[2017,1.23],[2018,1.22],[2019,1.23],[2020,1.16],[2021,1.27],[2022,0.92],[2023,0.58],[2024,0.9],[2025,0.82]],
+      "花蓮":[[2013,1.6],[2014,1.78],[2015,1.78],[2016,1.72],[2017,1.68],[2018,1.63],[2019,1.36],[2020,1.21],[2021,1.01],[2022,0.71],[2023,0.73],[2024,0.82],[2025,0.71]],
+      "林口":[[2013,3.3],[2014,3.34],[2015,3.02],[2016,2.74],[2017,2.69],[2018,2.68],[2019,2.09],[2020,1.89],[2021,1.73],[2022,0.96],[2023,0.94],[2024,0.83],[2025,1.01]],
+      "沙鹿":[[2013,3.1],[2014,3.28],[2015,2.96],[2016,2.75],[2017,2.65],[2018,2.57],[2019,2.17],[2020,1.8],[2021,1.68],[2022,1.46],[2023,1.33],[2024,1.14],[2025,1.17]],
+      "崙背":[[2013,3.2],[2014,3.22],[2015,3.13],[2016,2.81],[2017,2.83],[2018,2.61],[2019,2.31],[2020,2.18],[2021,2.14],[2022,1.5],[2023,1.38],[2024,1.25],[2025,1.25]],
+      "林園":[[2013,5.9],[2014,5.51],[2015,4.57],[2016,4.55],[2017,4.81],[2018,3.98],[2019,3.3],[2020,2.87],[2021,2.51],[2022,1.84],[2023,1.62],[2024,1.69],[2025,1.67]]
+    },
+    no2:{
+      "全國":[[2013,14.35],[2014,14.37],[2015,13.62],[2016,13.53],[2017,12.86],[2018,12.2],[2019,11.57],[2020,10.75],[2021,10.47],[2022,9.7],[2023,9.45],[2024,9.17],[2025,8.77]],
+      "板橋":[[2013,22.2],[2014,22.14],[2015,22.11],[2016,21.3],[2017,20.15],[2018,19.26],[2019,18.22],[2020,17.35],[2021,15.94],[2022,14.61],[2023,13.93],[2024,14.21],[2025,13.32]],
+      "桃園":[[2013,18.2],[2014,18.66],[2015,17.25],[2016,17.46],[2017,16.74],[2018,15.65],[2019,14.36],[2020,14.38],[2021,13.66],[2022,12.46],[2023,12.46],[2024,12.54],[2025,11.86]],
+      "平鎮":[[2013,17.1],[2014,17.93],[2015,16.63],[2016,16.37],[2017,15.91],[2018,16.14],[2019,15.45],[2020,14.34],[2021,12.62],[2022,13.22],[2023,13.12],[2024,12.62],[2025,11.36]],
+      "新竹":[[2013,15.4],[2014,15.91],[2015,15.21],[2016,15.26],[2017,13.77],[2018,13.37],[2019,11.85],[2020,10.85],[2021,11.79],[2022,10.78],[2023,10.83],[2024,10.29],[2025,9.87]],
+      "竹東":[[2013,10.8],[2014,10.84],[2015,10.36],[2016,9.59],[2017,8.79],[2018,8.54],[2019,7.79],[2020,6.5],[2021,7.15],[2022,6.22],[2023,6.81],[2024,6.2],[2025,5.91]],
+      "豐原":[[2013,10.1],[2014,10.42],[2015,11.33],[2016,10.3],[2017,9.89],[2018,10.24],[2019,9.68],[2020,8.63],[2021,8.48],[2022,6.17],[2023,7.03],[2024,6.68],[2025,6.7]],
+      "忠明":[[2013,19.5],[2014,19.04],[2015,17.86],[2016,17.99],[2017,16.82],[2018,16.37],[2019,15.22],[2020,13.68],[2021,15.18],[2022,14.11],[2023,12.19],[2024,10.79],[2025,10.73]],
+      "彰化":[[2013,16.1],[2014,14.97],[2015,14.21],[2016,14.16],[2017,13.19],[2018,13.54],[2019,13.18],[2020,11.67],[2021,12.43],[2022,11.25],[2023,10.38],[2024,9.84],[2025,9.38]],
+      "南投":[[2013,15.9],[2014,15.71],[2015,15.26],[2016,14.5],[2017,14.97],[2018,15],[2019,13.99],[2020,12.63],[2021,11.13],[2022,10.16],[2023,9.77],[2024,9.43],[2025,8.87]],
+      "斗六":[[2013,13.5],[2014,13.8],[2015,14.42],[2016,14.16],[2017,12.97],[2018,12.23],[2019,11.39],[2020,9.9],[2021,9.17],[2022,8.33],[2023,8.05],[2024,7.85],[2025,7.43]],
+      "朴子":[[2013,10.5],[2014,10.95],[2015,10.55],[2016,10.21],[2017,9.24],[2018,8.73],[2019,8.42],[2020,7.62],[2021,7.37],[2022,7.18],[2023,6.14],[2024,6.88],[2025,5.96]],
+      "嘉義":[[2013,14.8],[2014,14.71],[2015,13.24],[2016,13.3],[2017,13.71],[2018,13.93],[2019,13.14],[2020,12.11],[2021,11.31],[2022,9.82],[2023,8.8],[2024,8.39],[2025,8.04]],
+      "臺南":[[2013,15.2],[2014,15.66],[2015,14.22],[2016,14.68],[2017,13.13],[2018,12.77],[2019,12.67],[2020,11.53],[2021,11.8],[2022,11.86],[2023,11.07],[2024,11],[2025,10.26]],
+      "前金":[[2013,17.9],[2014,17.01],[2015,15.68],[2016,16.18],[2017,14.85],[2018,14.08],[2019,12.74],[2020,12.43],[2021,12.36],[2022,11.85],[2023,10.81],[2024,11.03],[2025,11.15]],
+      "美濃":[[2013,8.1],[2014,7.87],[2015,7.85],[2016,6.98],[2017,7.32],[2018,6.47],[2019,6.03],[2020,5.96],[2021,5.41],[2022,5.6],[2023,5.3],[2024,5.03],[2025,4.95]],
+      "屏東":[[2013,14.6],[2014,14.81],[2015,13.61],[2016,13.53],[2017,13.67],[2018,13.1],[2019,11.7],[2020,11.48],[2021,10.64],[2022,9.9],[2023,9.52],[2024,9.1],[2025,8.72]],
+      "恆春":[[2013,1.3],[2014,1.56],[2015,1.96],[2016,2.21],[2017,1.79],[2018,1.79],[2019,1.7],[2020,1.22],[2021,1.29],[2022,0.9],[2023,0.77],[2024,1.13],[2025,0.88]],
+      "臺東":[[2013,5.6],[2014,5.05],[2015,5.49],[2016,5.4],[2017,5],[2018,5.09],[2019,4.58],[2020,4.39],[2021,3.97],[2022,3.82],[2023,3.81],[2024,3.72],[2025,3.4]],
+      "花蓮":[[2013,9.6],[2014,9.32],[2015,7.84],[2016,7.01],[2017,6.52],[2018,5.9],[2019,6.08],[2020,5.37],[2021,4.95],[2022,4.92],[2023,4.41],[2024,4.36],[2025,4.06]],
+      "林口":[[2013,13.7],[2014,14.82],[2015,14.04],[2016,13.97],[2017,13.46],[2018,12.84],[2019,11.48],[2020,11.63],[2021,11.3],[2022,10.51],[2023,10.49],[2024,10.55],[2025,10.1]],
+      "沙鹿":[[2013,14.1],[2014,14.46],[2015,14.25],[2016,14.38],[2017,13.31],[2018,12.87],[2019,11.93],[2020,10.57],[2021,9.53],[2022,9.22],[2023,9.13],[2024,8.42],[2025,8.61]],
+      "崙背":[[2013,11],[2014,10.69],[2015,10.62],[2016,10.06],[2017,9.95],[2018,9.49],[2019,9.16],[2020,8.73],[2021,8.48],[2022,6.51],[2023,6.38],[2024,6.36],[2025,6.32]],
+      "林園":[[2013,15],[2014,13.41],[2015,12.93],[2016,13.44],[2017,12.96],[2018,12.11],[2019,11.35],[2020,11.27],[2021,10.91],[2022,10.52],[2023,8.9],[2024,8.97],[2025,8.43]]
+    }
+  };
+  var PLANT_AQI={
+    "全國":[[2020,65],[2021,64],[2022,59],[2023,62],[2024,61],[2025,59]],
+    "板橋":[[2020,62],[2021,59],[2022,56],[2023,59],[2024,58],[2025,58]],
+    "桃園":[[2020,60],[2021,60],[2022,55],[2023,59],[2024,56],[2025,56]],
+    "平鎮":[[2020,60],[2021,59],[2022,55],[2023,57],[2024,56],[2025,56]],
+    "新竹":[[2020,59],[2021,59],[2022,52],[2023,56],[2024,56],[2025,56]],
+    "竹東":[[2020,58],[2021,56],[2022,50],[2023,54],[2024,53],[2025,53]],
+    "豐原":[[2020,62],[2021,64],[2022,48],[2023,62],[2024,58],[2025,57]],
+    "忠明":[[2020,63],[2021,66],[2022,57],[2023,63],[2024,58],[2025,58]],
+    "彰化":[[2020,63],[2021,69],[2022,58],[2023,67],[2024,59],[2025,57]],
+    "南投":[[2020,73],[2021,73],[2022,63],[2023,67],[2024,65],[2025,63]],
+    "斗六":[[2020,80],[2021,77],[2022,71],[2023,74],[2024,70],[2025,70]],
+    "朴子":[[2020,68],[2021,69],[2022,64],[2023,69],[2024,65],[2025,62]],
+    "嘉義":[[2020,72],[2021,76],[2022,69],[2023,74],[2024,68],[2025,65]],
+    "臺南":[[2020,73],[2021,75],[2022,70],[2023,72],[2024,69],[2025,65]],
+    "前金":[[2020,81],[2021,81],[2022,74],[2023,75],[2024,69],[2025,68]],
+    "美濃":[[2020,70],[2021,70],[2022,65],[2023,67],[2024,62],[2025,60]],
+    "屏東":[[2020,80],[2021,79],[2022,74],[2023,76],[2024,71],[2025,70]],
+    "恆春":[[2020,42],[2021,40],[2022,38],[2023,39],[2024,41],[2025,41]],
+    "臺東":[[2020,38],[2021,37],[2022,35],[2023,37],[2024,37],[2025,39]],
+    "花蓮":[[2020,43],[2021,40],[2022,40],[2023,41],[2024,43],[2025,39]],
+    "林口":[[2020,60],[2021,56],[2022,52],[2023,54],[2024,54],[2025,54]],
+    "沙鹿":[[2020,61],[2021,62],[2022,55],[2023,61],[2024,59],[2025,58]],
+    "崙背":[[2020,70],[2021,74],[2022,61],[2023,71],[2024,70],[2025,66]],
+    "林園":[[2020,84],[2021,85],[2022,74],[2023,76],[2024,77],[2025,74]]
+  };
+  var PLANT_POL = {
+    pm25: { label:"PM2.5", unit:"µg/m³", kind:"手動測站年均",
+      note:"PM2.5 為手動測站年均（每 3 天採樣 1 次），來源：環境統計年報細懸浮微粒手動監測結果表（表 1-16／表 1-5），2013–2025 年。群組說明中的數字皆為 PM2.5。" },
+    pm10: { label:"PM10", unit:"µg/m³", kind:"一般自動測站年均",
+      note:"PM10 為一般自動測站年均，來源：環境部統計查詢網「空氣污染物濃度_監測資料」，2013–2025 年。自動與手動是不同口徑，PM10 數值不可與 PM2.5 手動值直接相減或互比。" },
+    so2: { label:"SO₂", unit:"ppb", kind:"一般自動測站年均",
+      note:"SO₂ 為一般自動測站年均，來源同 PM10，2013–2025 年。SO₂ 主要來自燃煤、燃油與船舶燃燒，是觀察電廠與港區最直接的指標之一——例如前金站 2013 年 5.0 ppb、林園站 5.9 ppb，2025 年分別降到 1.02 與 1.67 ppb。" },
+    no2: { label:"NO₂", unit:"ppb", kind:"一般自動測站年均",
+      note:"NO₂ 為一般自動測站年均，來源同 PM10，2013–2025 年。NO₂ 同時來自燃燒與交通，市區站通常高於郊區站，解讀時要把車流算進去。" },
+    aqi: { label:"AQI 年均", unit:"", kind:"一般自動測站・每日 AQI 年平均",
+      note:"AQI 年均為各站每日 AQI 的年平均，來源：環境部統計查詢網「空氣品質指標-新標準」，2020–2025 年。新標準自 2025 年起實施，並回溯計算至 2020 年；2020 年以前為舊標準、分級門檻不同，年均不可直接接續，故只呈現 2020–2025 年。AQI 是綜合指標（當日各污染物分指標取最大值），不是單一污染物濃度；陽明站非一般自動站，無 AQI 及自動污染物資料。" }
+  };
+  var plantTabs = document.getElementById("plant-tabs");
+  var plantDesc = document.getElementById("plant-desc");
+  var plantChips = document.getElementById("plant-stations");
+  var plantChart = document.getElementById("plant-chart");
+  var plantRo = document.getElementById("plant-ro");
+  var plantTableWrap = document.getElementById("plant-table-wrap");
+  var plantSummary = document.getElementById("plant-pol-summary");
+  var plantPolNote = document.getElementById("plant-pol-note");
+  var plantGroup = PLANT_GROUPS[0];
+  var plantPol = "pm25";
+  var plantActive = {};
+  function plantStations(){
+    var list = plantGroup.stations.slice();
+    if(plantPol!=="pm25" && plantGroup.autoExtra){
+      plantGroup.autoExtra.forEach(function(s){ if(list.indexOf(s)<0) list.push(s); });
+    }
+    return list;
+  }
+  function plantData(st){
+    if(plantPol==="pm25") return STATION_SERIES[st] || null;
+    if(plantPol==="aqi") return PLANT_AQI[st] || null;
+    return (PLANT_AUTO[plantPol] && PLANT_AUTO[plantPol][st]) || null;
+  }
+  function plantNat(){
+    if(plantPol==="pm25") return NATIONAL_MANUAL;
+    if(plantPol==="aqi") return PLANT_AQI["全國"];
+    return PLANT_AUTO[plantPol]["全國"];
+  }
+  function resetPlantActive(){
+    plantActive = {};
+    plantStations().forEach(function(s){ if(plantData(s)) plantActive[s]=true; });
+  }
+  PLANT_GROUPS.forEach(function(g){
+    var b=document.createElement("button");
+    b.type="button"; b.textContent=g.label; b.dataset.id=g.id;
+    b.setAttribute("aria-pressed", g===plantGroup ? "true":"false");
+    b.addEventListener("click", function(){
+      plantGroup=g;
+      plantTabs.querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed", x===b?"true":"false"); });
+      resetPlantActive();
+      renderPlant();
+    });
+    plantTabs.appendChild(b);
+  });
+  document.querySelectorAll("#plant-pol button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      plantPol = btn.getAttribute("data-pp");
+      document.querySelectorAll("#plant-pol button").forEach(function(x){ x.setAttribute("aria-pressed", x===btn ? "true":"false"); });
+      resetPlantActive();
+      renderPlant();
+    });
+  });
+  resetPlantActive();
+  function renderPlant(){
+    var cfg = PLANT_POL[plantPol];
+    var f = (plantPol==="pm25") ? fmt1 : fmt;
+    var unitTxt = cfg.unit ? " "+cfg.unit : "";
+    var nat = plantNat();
+    plantDesc.textContent = plantGroup.desc;
+    plantPolNote.textContent = cfg.note;
+    var sts = plantStations();
+    var ch="";
+    sts.forEach(function(s, i){
+      if(!plantData(s)){
+        ch += '<button type="button" disabled aria-disabled="true" style="opacity:.45;cursor:not-allowed">'+s+'站（無'+cfg.label+'資料）</button>';
+      } else {
+        ch += '<button type="button" data-st="'+s+'" aria-pressed="'+(plantActive[s]?"true":"false")+'" style="'+(plantActive[s] ? "border-color:"+ML_COLORS[i%ML_COLORS.length] : "")+'">'+s+'站</button>';
+      }
+    });
+    plantChips.innerHTML = ch;
+    plantChips.querySelectorAll("button[data-st]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var s=btn.getAttribute("data-st");
+        plantActive[s]=!plantActive[s];
+        renderPlant();
+      });
+    });
+    var lines=[];
+    sts.forEach(function(s, i){
+      if(plantActive[s] && plantData(s)) lines.push({label:s, color:ML_COLORS[i%ML_COLORS.length], data:plantData(s)});
+    });
+    lines.push({label:"全國平均", color:"#8a9ba0", data:nat, dash:true});
+    drawMulti(plantChart, lines, function(label, yr, v){
+      var nv = seriesAt(nat, yr);
+      if(label==="全國平均"){
+        plantRo.textContent = yr+" 年 · 全國平均 "+f(v)+unitTxt;
+      } else {
+        plantRo.textContent = yr+" 年 · "+label+"站 "+f(v)+unitTxt+"（全國平均 "+(nv===undefined?"—":f(nv))+unitTxt+"）";
+      }
+    }, cfg.unit);
+    var parts=[];
+    sts.forEach(function(s){
+      var d=plantData(s); if(!d) return;
+      var chg=((d[d.length-1][1]-d[0][1])/d[0][1]*100);
+      parts.push(s+" "+d[0][0]+" 年 "+f(d[0][1])+" → "+d[d.length-1][0]+" 年 "+f(d[d.length-1][1])+unitTxt+"（"+(chg>0?"+":"")+chg.toFixed(0)+"%）");
+    });
+    plantSummary.innerHTML = "<b>"+cfg.label+"</b>（"+cfg.kind+"）各站起訖變化："+parts.join("；")+"。";
+    var yrs = nat.map(function(d){ return d[0]; });
+    var y0 = yrs[0], y1 = yrs[yrs.length-1];
+    var th='<details class="data"><summary>看數值表與各站 '+y0+'→'+y1+' 變化（'+cfg.label+'）</summary><div class="tablewrap"><table><thead><tr><th>測站</th>'
+      + yrs.map(function(y){ return "<th>"+y+"</th>"; }).join("") + "<th>"+y0+"→"+y1+"</th></tr></thead><tbody>";
+    sts.forEach(function(s){
+      var d=plantData(s); if(!d) return;
+      var chg=((d[d.length-1][1]-d[0][1])/d[0][1]*100).toFixed(0);
+      th += "<tr><td><b>"+s+"</b></td>" + yrs.map(function(y){ var v=seriesAt(d,y); return "<td>"+(v===undefined?"—":f(v))+"</td>"; }).join("") + "<td>"+chg+"%</td></tr>";
+    });
+    var natChg=((nat[nat.length-1][1]-nat[0][1])/nat[0][1]*100).toFixed(0);
+    th += "<tr><td>全國平均</td>" + yrs.map(function(y){ var v=seriesAt(nat,y); return "<td>"+(v===undefined?"—":f(v))+"</td>"; }).join("") + "<td>"+natChg+"%</td></tr>";
+    th += "</tbody></table></div></details>";
+    plantTableWrap.innerHTML = th;
+    plantRo.textContent = "點曲線上任一點看該年數值（目前顯示站別："+sts.filter(function(s){return plantActive[s];}).join("、")+"）";
+  }
+  renderPlant();
+
+  /* ---------- 5. Waste incinerators ---------- */
+  var INCIN_GROUPS=[
+    { id:"north", label:"北北基・7 座", stations:["基隆","士林","萬華","板橋"],
+      desc:"基隆天外天、臺北內湖／木柵／北投、新北新店／樹林／八里共 7 座，是全台最密集的焚化廠群。對照測站為基隆、士林、萬華、板橋：這組 2018 年約 13–16 µg/m³、2025 年約 10–12 µg/m³，低於全國平均——焚化廠多，不等於 PM2.5 高，先看這組再看高屏組，對比最明顯。" },
+    { id:"taozhumiao", label:"桃竹苗・3 座", stations:["桃園","平鎮","新竹","苗栗"],
+      desc:"桃園中壢（欣榮，位於中壢工業區內）、新竹市、苗栗竹南共 3 座。桃園、平鎮兩站同時是第四節「桃園工業帶」的對照站：同一條曲線既鄰近工業區、也鄰近焚化廠，無法單獨歸因給其中一個。" },
+    { id:"central-incin", label:"中彰・4 座", stations:["豐原","忠明","彰化"],
+      desc:"臺中文山（南屯）、后里、烏日與彰化溪州共 4 座，與台中電廠同屬中部空品區。豐原鄰近后里廠、忠明在臺中市區（文山、烏日之間）、彰化站鄰近溪州廠方向。三站 2013 年 24–28 µg/m³、2018 年 18–21 µg/m³，是焚化廠群組中偏高的一組。" },
+    { id:"jianan", label:"嘉南・4 座", stations:["嘉義","朴子","臺南","新營"],
+      desc:"嘉義市、嘉義縣鹿草、臺南城西、永康共 4 座。嘉義站鄰近嘉義市廠、朴子站對照鹿草廠、臺南與新營站對照城西與永康兩廠。這組 2013 年 29–34 µg/m³、2018 年 23–25 µg/m³，都是各焚化廠群組中最高的一群，但它同時位在雲嘉南空品區（全台 PM2.5 最高區）——是焚化廠的關係，還是區域背景？對照第六節空品區排序一起判斷。雲林林內廠未營運，故斗六站不列入本組。" },
+    { id:"kaoping-incin", label:"高屏・5 座", stations:["前金","美濃","屏東"],
+      desc:"高雄中區、南區、仁武、岡山與屏東崁頂共 5 座，與第四節「高雄石化・鋼鐵周邊」共用前金、美濃、屏東三站。前金站同時鄰近中區廠、市區交通、港區與工業區，是全頁最典型的多源疊加測站。" },
+    { id:"east-incin", label:"東部・2 座", stations:["宜蘭","臺東"],
+      desc:"宜蘭利澤（2005 年啟用）與臺東（2023 年才正式營運）共 2 座，周邊是全台 PM2.5 最低的一組（2025 年宜蘭 8.2、臺東 6.5 µg/m³）。特別注意臺東：2013–2022 年焚化廠尚未運轉，那段曲線是純背景值，2023 年後才開始有焚化廠運轉——前後對照時記得這個時間點。" }
+  ];
+  var incinTabs = document.getElementById("incin-tabs");
+  var incinDesc = document.getElementById("incin-desc");
+  var incinChips = document.getElementById("incin-stations");
+  var incinChart = document.getElementById("incin-chart");
+  var incinRo = document.getElementById("incin-ro");
+  var incinTableWrap = document.getElementById("incin-table-wrap");
+  var incinGroup = INCIN_GROUPS[0];
+  var incinActive = {};
+  if(incinTabs){
+    INCIN_GROUPS.forEach(function(g){
+      var b=document.createElement("button");
+      b.type="button"; b.textContent=g.label; b.dataset.id=g.id;
+      b.setAttribute("aria-pressed", g===incinGroup ? "true":"false");
+      b.addEventListener("click", function(){
+        incinGroup=g;
+        incinTabs.querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed", x===b?"true":"false"); });
+        incinActive={}; g.stations.forEach(function(s){ incinActive[s]=true; });
+        renderIncin();
+      });
+      incinTabs.appendChild(b);
+    });
+    incinGroup.stations.forEach(function(s){ incinActive[s]=true; });
+  }
+  function renderIncin(){
+    if(!incinTabs) return;
+    incinDesc.textContent = incinGroup.desc;
+    var ch="";
+    incinGroup.stations.forEach(function(s, i){
+      ch += '<button type="button" data-st="'+s+'" aria-pressed="'+(incinActive[s]?"true":"false")+'" style="'+(incinActive[s] ? "border-color:"+ML_COLORS[i%ML_COLORS.length] : "")+'">'+s+'站</button>';
+    });
+    incinChips.innerHTML = ch;
+    incinChips.querySelectorAll("button").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var s=btn.getAttribute("data-st");
+        incinActive[s]=!incinActive[s];
+        renderIncin();
+      });
+    });
+    var lines=[];
+    incinGroup.stations.forEach(function(s, i){
+      if(incinActive[s] && STATION_SERIES[s]) lines.push({label:s, color:ML_COLORS[i%ML_COLORS.length], data:STATION_SERIES[s]});
+    });
+    lines.push({label:"全國平均", color:"#8a9ba0", data:NATIONAL_MANUAL, dash:true});
+    drawMulti(incinChart, lines, function(label, yr, v){
+      incinRo.textContent = yr+" 年 · "+label+"站 "+fmt1(v)+" µg/m³（全國平均 "+fmt1(seriesAt(NATIONAL_MANUAL,yr))+"）";
+    });
+    var yrs=[2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025];
+    var th='<details class="data"><summary>看數值表與各站 2013→2025 變化</summary><div class="tablewrap"><table><thead><tr><th>測站</th>'
+      + yrs.map(function(y){ return "<th>"+y+"</th>"; }).join("") + "<th>2013→2025</th></tr></thead><tbody>";
+    incinGroup.stations.forEach(function(s){
+      var d=STATION_SERIES[s];
+      if(!d) return;
+      var chg=((d[d.length-1][1]-d[0][1])/d[0][1]*100).toFixed(0);
+      th += "<tr><td><b>"+s+"</b></td>" + yrs.map(function(y){ var v=seriesAt(d,y); return "<td>"+(v===undefined?"—":fmt1(v))+"</td>"; }).join("") + "<td>"+chg+"%</td></tr>";
+    });
+    var natChg2=((NATIONAL_MANUAL[NATIONAL_MANUAL.length-1][1]-NATIONAL_MANUAL[0][1])/NATIONAL_MANUAL[0][1]*100).toFixed(0);
+    th += "<tr><td>全國平均</td>" + yrs.map(function(y){ var v=seriesAt(NATIONAL_MANUAL,y); return "<td>"+(v===undefined?"—":fmt1(v))+"</td>"; }).join("") + "<td>"+natChg2+"%</td></tr>";
+    th += "</tbody></table></div></details>";
+    incinTableWrap.innerHTML = th;
+    incinRo.textContent = "點曲線上任一點看該年數值（目前顯示站別："+incinGroup.stations.filter(function(s){return incinActive[s];}).join("、")+"）";
+  }
+  renderIncin();
+
+  /* ---------- 4b. Thermal generation overlay ---------- */
+  var GEN = {
+    total:{ label:"火力發電量總計", color:"#b3372e",
+      note:"火力總計（燃煤＋燃氣＋燃油，含向民營電廠購電）：2017–2022 年為立法院預算評估引台電「歷年淨發購電量」絕對值；2023、2025 年為台電公布占比 × 總量推算；2024 年因來源占比口徑不一致，總量未列，曲線在該年斷開。",
+      data:[[2017,1908.2],[2018,1872.1],[2019,1799.3],[2020,1875.6],[2021,1979.1],[2022,1997.1],[2023,1949.3],[2024,null],[2025,2052.3]] },
+    coal:{ label:"燃煤發電量", color:"#7a5aa6",
+      note:"燃煤（含民營燃煤購電）：2017–2022 年為絕對值；2023–2025 年為公布占比 × 總量推算（占比依序 34.1%、33.4%、26.6%）。2025 年驟降與燃煤機組除役、轉備用及燃氣機組上線有關。",
+      data:[[2017,905.2],[2018,905.1],[2019,867.5],[2020,870.5],[2021,882.1],[2022,873.0],[2023,837.2],[2024,839.8],[2025,671.5]] },
+    gas:{ label:"燃氣發電量", color:"#2b6ea6",
+      note:"燃氣（含民營燃氣購電）：2017–2022 年為絕對值；2023–2025 年為公布占比 × 總量推算（占比依序 44.1%、47.3%、53.3%）。燃氣發電量在 2020 年超越燃煤，之後差距持續擴大。",
+      data:[[2017,891.2],[2018,901.0],[2019,887.6],[2020,974.4],[2021,1057.5],[2022,1089.1],[2023,1082.7],[2024,1189.3],[2025,1345.5]] },
+    oil:{ label:"燃油發電量", color:"#b96a00",
+      note:"燃油：僅計台電自有燃油機組（民營購電未公布燃油分項）；2017–2022 年為絕對值，2023、2025 年為公布占比 × 總量推算，2024 年占比未單獨公布、未列。燃油占比已降至約 1%。",
+      data:[[2017,111.8],[2018,65.9],[2019,44.3],[2020,30.6],[2021,39.5],[2022,35.1],[2023,29.5],[2024,null],[2025,35.3]] }
+  };
+  var GEN_KEYS = ["total","coal","gas","oil"];
+  var PM25_17 = [[2017,18.3],[2018,17.5],[2019,16.2],[2020,14.1],[2021,14.4],[2022,12.4],[2023,13.7],[2024,12.8],[2025,12.8]];
+  var genKey = "total";
+  var genTabs = document.getElementById("gen-tabs");
+  var genChart = document.getElementById("gen-chart");
+  var genRo = document.getElementById("gen-ro");
+  var genNote = document.getElementById("gen-note");
+  GEN_KEYS.forEach(function(k){
+    var b=document.createElement("button");
+    b.type="button"; b.textContent=GEN[k].label; b.dataset.key=k;
+    b.setAttribute("aria-pressed", k===genKey ? "true":"false");
+    b.addEventListener("click", function(){
+      genKey=k;
+      genTabs.querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed", x.dataset.key===k ? "true":"false"); });
+      drawDual();
+      showGenYear(2025);
+    });
+    genTabs.appendChild(b);
+  });
+  function showGenYear(yr){
+    var g=GEN[genKey], gv=seriesAt(g.data, yr), pmv=seriesAt(PM25_17, yr);
+    genRo.textContent = yr+" 年 · "+g.label+" "+(gv===undefined||gv===null ? "（此年無公布值）" : fmt(gv)+" 億度")+"；全國 PM2.5 "+fmt(pmv)+" µg/m³";
+  }
+  function drawDual(){
+    var g=GEN[genKey];
+    var W=920,H=380,L=58,R=58,T=30,B=40,iw=W-L-R,ih=H-T-B;
+    var yrs=[2017,2018,2019,2020,2021,2022,2023,2024,2025];
+    function X(yr){ return L+(yr-2017)/8*iw; }
+    var gv=g.data.filter(function(d){ return d[1]!==null; }).map(function(d){ return d[1]; });
+    var gmin=Math.min.apply(null,gv), gmax=Math.max.apply(null,gv);
+    var gpad=(gmax-gmin)*0.18||1; gmin=Math.max(0,gmin-gpad); gmax=gmax+gpad;
+    function Yg(v){ return T+(gmax-v)/(gmax-gmin)*ih; }
+    var pv=PM25_17.map(function(d){ return d[1]; });
+    var pmin=Math.min.apply(null,pv), pmax=Math.max.apply(null,pv);
+    var ppad=(pmax-pmin)*0.3||1; pmin=Math.max(0,pmin-ppad); pmax=pmax+ppad;
+    function Yp(v){ return T+(pmax-v)/(pmax-pmin)*ih; }
+    var svg='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+g.label+'與全國 PM2.5 對照圖">';
+    var stepx=iw/8;
+    svg+='<rect x="'+(X(2020)-stepx/2)+'" y="'+T+'" width="'+(stepx*2)+'" height="'+ih+'" fill="var(--amber)" opacity="0.10"/>';
+    svg+='<text class="axis-lbl" style="fill:var(--amber);font-weight:700" x="'+X(2020.5)+'" y="'+(T+ih-6)+'" text-anchor="middle">Covid-19 期間</text>';
+    for(var i=0;i<=4;i++){
+      var v1=gmin+(gmax-gmin)*i/4, gy=Yg(v1), v2=pmin+(pmax-pmin)*i/4;
+      svg+='<line x1="'+L+'" y1="'+gy+'" x2="'+(W-R)+'" y2="'+gy+'" stroke="var(--chart-grid)" stroke-width="1"/>';
+      svg+='<text class="axis-lbl" x="'+(L-8)+'" y="'+(gy+4)+'" text-anchor="end">'+Math.round(v1).toLocaleString("en-US")+'</text>';
+      svg+='<text class="axis-lbl" x="'+(W-R+8)+'" y="'+(gy+4)+'">'+fmt(Math.round(v2*10)/10)+'</text>';
+    }
+    svg+='<text class="axis-lbl" style="font-weight:700;fill:'+g.color+'" x="'+L+'" y="'+(T-8)+'">'+g.label+'（億度，左軸）</text>';
+    svg+='<text class="axis-lbl" style="font-weight:700;fill:var(--teal)" x="'+(W-R)+'" y="'+(T-8)+'" text-anchor="end">全國 PM2.5（µg/m³，右軸）</text>';
+    yrs.forEach(function(y){ svg+='<text class="axis-lbl" x="'+X(y)+'" y="'+(H-14)+'" text-anchor="middle">'+y+'</text>'; });
+    var run=[];
+    function flushRun(){
+      if(run.length>1) svg+='<polyline points="'+run.join(" ")+'" fill="none" stroke="'+g.color+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+      run=[];
+    }
+    g.data.forEach(function(d){
+      if(d[1]===null){ flushRun(); return; }
+      run.push(X(d[0]).toFixed(1)+","+Yg(d[1]).toFixed(1));
+    });
+    flushRun();
+    var ppts=PM25_17.map(function(d){ return X(d[0]).toFixed(1)+","+Yp(d[1]).toFixed(1); }).join(" ");
+    svg+='<polyline points="'+ppts+'" fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-dasharray="7 4" stroke-linejoin="round" stroke-linecap="round"/>';
+    g.data.forEach(function(d){
+      if(d[1]===null) return;
+      svg+='<g class="pt" data-yr="'+d[0]+'" tabindex="0" role="button" aria-label="'+d[0]+' 年 '+g.label+' '+fmt(d[1])+' 億度">'
+        +'<circle cx="'+X(d[0])+'" cy="'+Yg(d[1])+'" r="13" fill="transparent"/>'
+        +'<circle class="core" cx="'+X(d[0])+'" cy="'+Yg(d[1])+'" r="5" style="stroke:'+g.color+'"/></g>';
+    });
+    PM25_17.forEach(function(d){
+      svg+='<g class="pt" data-yr="'+d[0]+'" tabindex="0" role="button" aria-label="'+d[0]+' 年全國 PM2.5 '+fmt(d[1])+' µg/m³">'
+        +'<circle cx="'+X(d[0])+'" cy="'+Yp(d[1])+'" r="13" fill="transparent"/>'
+        +'<circle class="core" cx="'+X(d[0])+'" cy="'+Yp(d[1])+'" r="5" style="stroke:var(--teal)"/></g>';
+    });
+    svg+="</svg>";
+    genChart.innerHTML=svg;
+    genChart.querySelectorAll(".pt").forEach(function(el){
+      function pick(){ showGenYear(parseInt(el.getAttribute("data-yr"),10)); }
+      el.addEventListener("click", pick);
+      el.addEventListener("keydown", function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); pick(); } });
+    });
+    genNote.textContent = g.note;
+  }
+  drawDual();
+  showGenYear(2025);
+  var genTb = document.getElementById("gen-table"), gh="";
+  GEN_KEYS.forEach(function(k){
+    var g=GEN[k];
+    gh += "<tr><td><b>"+g.label+"</b></td>";
+    g.data.forEach(function(d){
+      if(d[1]===null){ gh += "<td>—</td>"; }
+      else { gh += "<td>"+fmt(d[1])+(d[0]>=2023 ? "*" : "")+"</td>"; }
+    });
+    gh += "</tr>";
+  });
+  genTb.innerHTML = gh;
+
+  // County table with sorting
+  var countyTb = document.getElementById("county-table");
+  var sortKey = "v2025", sortAsc = false;
+  function renderCountyTable(){
+    var rows = COUNTIES.slice();
+    rows.sort(function(x,y){
+      var vx, vy;
+      if(sortKey==="name"){ return sortAsc ? x.name.localeCompare(y.name,"zh-Hant") : y.name.localeCompare(x.name,"zh-Hant"); }
+      if(sortKey==="chg"){ vx = x.chg; vy = y.chg; }
+      else { vx = x.v2025; vy = y.v2025; }
+      return sortAsc ? vx-vy : vy-vx;
+    });
+    var yrs=[2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025];
+    var h = "";
+    rows.forEach(function(c){
+      var st = c.stations.map(function(s){ return s[0]+" "+fmt1(s[1]); }).join("、");
+      h += "<tr><td><b>"+c.name+"</b></td><td>"+c.zone+"</td>";
+      yrs.forEach(function(y){ var v=seriesAt(c.series,y); h += "<td>"+(v===undefined?"—":fmt1(v))+"</td>"; });
+      h += "<td>"+c.chg.toFixed(0)+"%</td><td>"+st+"</td></tr>";
+    });
+    countyTb.innerHTML = h;
+  }
+  document.querySelectorAll(".sortbtn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var k = btn.getAttribute("data-sort");
+      if(sortKey===k){ sortAsc = !sortAsc; } else { sortKey = k; sortAsc = (k==="name"); }
+      renderCountyTable();
+    });
+  });
+  renderCountyTable();
+
+  // Zones with pollutant switch + sorting.
+  // PM2.5: 2018 vs 2024 （立法院評估彙編）. Other pollutants: 2022 vs 2024,
+  // both from 主計總處／環境部「空氣品質帳」表 1-9 — that table publishes
+  // zone rows only for each edition's latest year, so the 2022 edition
+  // (DGBAS PDF) and the 2024 edition (MOENV, 2025-12-29) give the pair.
+  // Cross-check: 表 1-9's 2024 PM2.5 and O3 zone values match the 立法院
+  // 113 年度決算評估表 2 exactly, and its 2024 PM2.5 rows match ZONES.
+  var ZONE_POL = {
+    pm25: { unit:"µg/m³", y1:2018, y2:2024, max:25,
+      rows:[["雲嘉南",23.9,16.0],["高屏",22.7,13.5],["中部",20.7,13.5],["竹苗",19.1,12.2],["北部",15.6,11.2],["宜蘭",11.3,8.7],["花東",7.7,7.2]],
+      nat:[17.5,12.8],
+      note:"PM2.5：2018 年來源為立法院評估引環境部 2018 年監測年報；2024 年來源為立法院預算評估引環境部 2024–2027 防制計畫（與空氣品質帳表 1-9 的 2024 年各區值一致）。離島空品區 2024 年為 15.3 µg/m³（2018 年無資料），不列入長條比較。" },
+    pm10: { unit:"µg/m³", y1:2022, y2:2024, max:40,
+      rows:[["雲嘉南",34.1,36.0],["高屏",33.1,34.6],["中部",28.3,29.4],["北部",20.6,23.7],["竹苗",20.4,21.9],["宜蘭",17.1,20.2],["花東",16.1,18.5]],
+      nat:[26.1,28.1],
+      note:"PM10：2022 與 2024 年各區年均，來源為主計總處／環境部「空氣品質帳」表 1-9（一般自動測站）。這兩年多數區不降反升，與第一節全國序列一致（2022 年雨量偏多、基期偏低，2023 年起回升）。空氣品質帳將離島分列馬公、金門、馬祖三地區（2024 年 PM10 為 18.5、29.5、31.6 µg/m³），無合併值，不列入長條。" },
+    o3: { unit:"ppb", y1:2022, y2:2024, max:45,
+      rows:[["竹苗",30.3,31.3],["北部",29.2,29.3],["雲嘉南",29.0,30.6],["高屏",28.7,30.1],["宜蘭",28.8,28.1],["中部",27.3,30.5],["花東",27.2,27.7]],
+      nat:[29.3,30.4],
+      note:"O₃ 臭氧（全時年均）：來源同 PM10（空氣品質帳表 1-9）。各區差異小（27–31 ppb）、多為上升，與第一節「其他污染物降、臭氧不降」的全國曲線一致。離島三地區最高（2024 年馬公 41.3、金門 36.2、馬祖 42.5 ppb），反映背景與境外臭氧，不列入長條。" },
+    no2: { unit:"ppb", y1:2022, y2:2024, max:14,
+      rows:[["北部",11.8,11.6],["高屏",10.5,9.7],["中部",10.0,8.6],["雲嘉南",8.6,8.1],["竹苗",7.6,7.3],["宜蘭",5.6,5.3],["花東",4.4,4.0]],
+      nat:[9.7,9.2],
+      note:"NO₂：來源同 PM10（空氣品質帳表 1-9）。北部最高，反映都會交通密度；各區兩年皆小幅下降。離島三地區 2024 年為馬公 3.5、金門 9.2、馬祖 5.0 ppb，不列入長條。" },
+    so2: { unit:"ppb", y1:2022, y2:2024, max:2,
+      rows:[["高屏",1.6,1.4],["雲嘉南",1.5,1.4],["中部",1.4,1.2],["北部",1.1,1.0],["竹苗",1.1,1.1],["宜蘭",0.9,0.8],["花東",0.8,0.9]],
+      nat:[1.3,1.2],
+      note:"SO₂：來源同 PM10（空氣品質帳表 1-9，公布至小數一位）。各區都在 1 ppb 上下、差距很小；高屏、雲嘉南相對較高，與工業及港區分布一致。離島三地區 2024 年為馬公 1.0、金門 1.4、馬祖 0.9 ppb，不列入長條。" },
+    co: { unit:"ppm", y1:2022, y2:2024, max:0.4,
+      rows:[["北部",0.3,0.3],["中部",0.3,0.3],["雲嘉南",0.3,0.3],["高屏",0.3,0.3],["竹苗",0.2,0.2],["宜蘭",0.2,0.2],["花東",0.2,0.2]],
+      nat:[0.3,0.3],
+      note:"CO：來源同 PM10（空氣品質帳表 1-9）。公布值只到小數一位，各區不是 0.2 就是 0.3 ppm、兩年不變——CO 各區普遍偏低，區間差異小於公布精度，長條僅供量級參考。離島三地區 2024 年為馬公 0.2、金門 0.3、馬祖 0.2 ppm，不列入長條。" }
+  };
+  var zEl = document.getElementById("zones");
+  var zNote = document.getElementById("zone-note");
+  var zoneMode = "worst";
+  var zonePol = "pm25";
+  function renderZones(){
+    var cfg = ZONE_POL[zonePol];
+    var list = cfg.rows.map(function(r){ return { name:r[0], a:r[1], b:r[2] }; });
+    if(zoneMode==="worst") list.sort(function(x,y){ return y.b-x.b; });
+    if(zoneMode==="clean") list.sort(function(x,y){ return x.b-y.b; });
+    if(zoneMode==="improve") list.sort(function(x,y){ return ((x.b-x.a)/x.a) - ((y.b-y.a)/y.a); });
+    var all = list.concat([{ name:"全國", a:cfg.nat[0], b:cfg.nat[1] }]);
+    var zh = "";
+    all.forEach(function(z){
+      var chg = (z.b-z.a)/z.a*100;
+      var chgTxt = (chg>0?"+":"") + chg.toFixed(0) + "%";
+      zh += '<div class="zone"><div class="zhead"><span class="zname">'+z.name+(z.name==="全國"?"（參考）":"")+'</span>'
+          + '<span class="zval">'+fmt1(z.b)+' '+cfg.unit+' <span>（'+cfg.y1+'→'+cfg.y2+'：'+chgTxt+'）</span></span></div>'
+          + '<div class="barpair">'
+          + '<div class="row"><span class="yr">'+cfg.y1+'</span><div class="track"><div class="fill old" style="width:'+(z.a/cfg.max*100).toFixed(1)+'%"></div></div><span class="bv">'+fmt1(z.a)+'</span></div>'
+          + '<div class="row"><span class="yr">'+cfg.y2+'</span><div class="track"><div class="fill new" style="width:'+(z.b/cfg.max*100).toFixed(1)+'%"></div></div><span class="bv">'+fmt1(z.b)+'</span></div>'
+          + '</div></div>';
+    });
+    zEl.innerHTML = zh;
+    if(zNote) zNote.textContent = cfg.note;
+  }
+  document.querySelectorAll("#zone-sort button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      zoneMode = btn.getAttribute("data-zs");
+      document.querySelectorAll("#zone-sort button").forEach(function(b){ b.setAttribute("aria-pressed", b===btn ? "true":"false"); });
+      renderZones();
+    });
+  });
+  document.querySelectorAll("#zone-pol button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      zonePol = btn.getAttribute("data-zp");
+      document.querySelectorAll("#zone-pol button").forEach(function(b){ b.setAttribute("aria-pressed", b===btn ? "true":"false"); });
+      renderZones();
+    });
+  });
+  renderZones();
+
+  /* ---------- 7b. Monthly line chart (Section 7): x = month, switch/play years, Lunar New Year marker ---------- */
+  var MONTHLY = {
+    2013: { data:[31.5,30.7,30.2,30.0,15.6,16.1,11.7,11.7,18.9,23.5,32.6,36.8], lnyMonth:2, lnyDate:"2 月 10 日", cover:"1–12 月" },
+    2014: { data:[37.3,24.4,33.3,28.4,16.1,15.0,13.3,12.8,17.8,24.6,27.7,31.1], lnyMonth:1, lnyDate:"1 月 31 日", cover:"1–12 月" },
+    2015: { data:[34.0,37.9,26.4,22.4,15.3,12.3,15.2,12.9,18.4,21.7,24.1,25.3], lnyMonth:2, lnyDate:"2 月 19 日", cover:"1–12 月" },
+    2016: { data:[26.0,28.0,29.8,25.9,17.3,10.2,12.4,15.3,12.4,16.9,21.7,24.2], lnyMonth:2, lnyDate:"2 月 8 日", cover:"1–12 月" },
+    2017: { data:[22.4,26.3,26.4,24.3,16.2,10.2,10.9,13.1,17.0,16.4,16.1,21.2], lnyMonth:1, lnyDate:"1 月 28 日", cover:"1–12 月" },
+    2018: { data:[18.3,27.1,25.8,22.5,15.0,12.7,11.7,10.8,14.4,16.6,17.7,18.1], lnyMonth:2, lnyDate:"2 月 16 日", cover:"1–12 月" },
+    2019: { data:[21.5,20.7,21.9,18.4,15.1,8.4,9.9,11.5,13.1,21.5,17.1,15.9], lnyMonth:2, lnyDate:"2 月 5 日", cover:"1–12 月" },
+    2020: { data:[23.4,20.2,19.4,18.0,10.3,7.4,7.3,9.6,12.7,13.1,13.9,13.4], lnyMonth:1, lnyDate:"1 月 25 日", cover:"1–12 月" },
+    2021: { data:[20.0,22.8,23.3,17.0,11.9,7.7,8.6,8.4,11.1,11.3,14.0,16.1], lnyMonth:2, lnyDate:"2 月 12 日", cover:"1–12 月" },
+    2022: { data:[17.0,13.0,20.7,14.2,9.0,7.3,8.4,8.7,13.9,11.7,14.7,10.9], lnyMonth:2, lnyDate:"2 月 1 日", cover:"1–12 月" },
+    2023: { data:[18.7,18.5,16.9,18.4,15.4,9.4,8.3,8.9,10.4,13.6,13.4,13.1], lnyMonth:1, lnyDate:"1 月 22 日", cover:"1–12 月" },
+    2024: { data:[20.8,15.1,18.1,15.6,12.1,7.7,7.0,10.0,9.0,9.9,11.3,14.9], lnyMonth:2, lnyDate:"2 月 10 日", cover:"1–12 月" },
+    2025: { data:[19.0,18.0,16.6,16.7,12.2,7.1,8.3,8.1,9.0,10.9,12.3,15.1], lnyMonth:1, lnyDate:"1 月 29 日", cover:"1–12 月" },
+    2026: { data:[16.0,15.7,14.1,14.4,11.6,8.4,8.2,8.6,10.6,null,null,null], lnyMonth:2, lnyDate:"2 月 17 日", cover:"1–9 月" }
+  };
+  var MONTH_YEARS = [2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
+  var monthYear = 2026, monthTimer = null;
+  var monthRange = document.getElementById("month-range");
+  var monthBig = document.getElementById("month-big");
+  var monthChart = document.getElementById("month-chart");
+  var monthRo = document.getElementById("month-ro");
+  var monthSummary = document.getElementById("month-summary");
+  var monthPlay = document.getElementById("month-play");
+  var monthTabs = document.getElementById("month-tabs");
+  MONTH_YEARS.forEach(function(y){
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = y + " 年"; b.dataset.yr = y;
+    b.setAttribute("aria-pressed", y === monthYear ? "true" : "false");
+    b.addEventListener("click", function(){ stopMonthPlay(); setMonthYear(y); });
+    monthTabs.appendChild(b);
+  });
+  function drawMonth(){
+    var info = MONTHLY[monthYear], data = info.data;
+    var W = 920, H = 360, L = 52, R = 16, T = 36, B = 40, iw = W - L - R, ih = H - T - B;
+    var all = [];
+    MONTH_YEARS.forEach(function(y){ MONTHLY[y].data.forEach(function(v){ if(v !== null) all.push(v); }); });
+    var min = Math.min.apply(null, all), max = Math.max.apply(null, all);
+    var pad = (max - min) * 0.15 || 1;
+    min = Math.max(0, Math.floor(min - pad)); max = Math.ceil(max + pad);
+    function X(m){ return L + (m - 1) / 11 * iw; }
+    function Y(v){ return T + (max - v) / (max - min) * ih; }
+    var svg = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + monthYear + ' 年全國 PM2.5 逐月折線圖">';
+    for(var i = 0; i <= 4; i++){
+      var gv = min + (max - min) * i / 4, gy = Y(gv);
+      svg += '<line x1="' + L + '" y1="' + gy + '" x2="' + (W - R) + '" y2="' + gy + '" stroke="var(--chart-grid)" stroke-width="1"/>';
+      svg += '<text class="axis-lbl" x="' + (L - 8) + '" y="' + (gy + 4) + '" text-anchor="end">' + fmt(Math.round(gv * 10) / 10) + '</text>';
+    }
+    var bw = iw / 11;
+    svg += '<rect x="' + (X(info.lnyMonth) - bw / 2) + '" y="' + T + '" width="' + bw + '" height="' + ih + '" fill="var(--red)" opacity="0.07"/>';
+    svg += '<line x1="' + X(info.lnyMonth) + '" y1="' + T + '" x2="' + X(info.lnyMonth) + '" y2="' + (T + ih) + '" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.65"/>';
+    var ltx = Math.max(86, Math.min(W - 86, X(info.lnyMonth)));
+    svg += '<text class="axis-lbl" style="fill:var(--red);font-weight:700" x="' + ltx + '" y="' + (T - 12) + '" text-anchor="middle">農曆新年 · ' + info.lnyDate + '</text>';
+    for(var m = 1; m <= 12; m++){
+      svg += '<text class="axis-lbl" x="' + X(m) + '" y="' + (H - 14) + '" text-anchor="middle">' + m + '月</text>';
+      if(data[m - 1] === null) svg += '<text class="axis-lbl" x="' + X(m) + '" y="' + (T + ih - 8) + '" text-anchor="middle">無資料</text>';
+    }
+    var run = [];
+    function flushRun(){
+      if(run.length > 1) svg += '<polyline points="' + run.join(" ") + '" fill="none" stroke="var(--teal)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+      run = [];
+    }
+    data.forEach(function(v, idx){
+      if(v === null){ flushRun(); return; }
+      run.push(X(idx + 1).toFixed(1) + "," + Y(v).toFixed(1));
+    });
+    flushRun();
+    var hiM = 1, loM = 1, hiV = -1, loV = 1e9;
+    data.forEach(function(v, idx){ if(v === null) return; if(v > hiV){ hiV = v; hiM = idx + 1; } if(v < loV){ loV = v; loM = idx + 1; } });
+    svg += '<text class="axis-lbl" style="font-weight:700;fill:var(--ink)" x="' + X(hiM) + '" y="' + (Y(hiV) - 12) + '" text-anchor="middle">最高 ' + fmt1(hiV) + '</text>';
+    if(loM !== hiM) svg += '<text class="axis-lbl" style="font-weight:700;fill:var(--ink)" x="' + X(loM) + '" y="' + (Y(loV) + 22) + '" text-anchor="middle">最低 ' + fmt1(loV) + '</text>';
+    data.forEach(function(v, idx){
+      if(v === null) return;
+      var m = idx + 1;
+      svg += '<g class="pt" data-m="' + m + '" tabindex="0" role="button" aria-label="' + monthYear + ' 年 ' + m + ' 月 PM2.5 月均 ' + fmt1(v) + ' µg/m³' + (m === info.lnyMonth ? '（農曆新年所在月份）' : '') + '">'
+           + '<circle cx="' + X(m) + '" cy="' + Y(v) + '" r="13" fill="transparent"/>'
+           + '<circle class="core" cx="' + X(m) + '" cy="' + Y(v) + '" r="5" style="stroke:var(--teal)"/></g>';
+    });
+    svg += "</svg>";
+    monthChart.innerHTML = svg;
+    monthChart.querySelectorAll(".pt").forEach(function(g){
+      var m = parseInt(g.getAttribute("data-m"), 10);
+      function pick(){
+        var v = MONTHLY[monthYear].data[m - 1];
+        monthRo.textContent = monthYear + " 年 " + m + " 月 · PM2.5 月均 " + fmt1(v) + " µg/m³" + (m === MONTHLY[monthYear].lnyMonth ? "（農曆新年所在月份，新年為 " + MONTHLY[monthYear].lnyDate + "）" : "");
+      }
+      g.addEventListener("click", pick);
+      g.addEventListener("keydown", function(e){ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); pick(); } });
+    });
+    monthSummary.innerHTML = "<b>" + monthYear + " 年（已取得 " + info.cover + "）：</b>最高為 " + hiM + " 月 " + fmt1(hiV) + " µg/m³、最低為 " + loM + " 月 " + fmt1(loV) + " µg/m³，相差約 " + (Math.round(hiV / loV * 10) / 10) + " 倍——同一年內月份之間的差距，不比年份之間的長期變化小。";
+  }
+  function setMonthYear(y){
+    monthYear = y;
+    monthRange.value = y;
+    monthBig.textContent = y;
+    monthTabs.querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed", parseInt(b.dataset.yr, 10) === y ? "true" : "false"); });
+    drawMonth();
+    var info = MONTHLY[y], lv = info.data[info.lnyMonth - 1];
+    monthRo.textContent = y + " 年 · 農曆新年落在 " + info.lnyMonth + " 月（" + info.lnyDate + "），該月月均 " + (lv === null ? "未取得" : fmt1(lv) + " µg/m³") + "；點曲線上的點看各月數值。";
+  }
+  function stopMonthPlay(){
+    if(monthTimer){ clearInterval(monthTimer); monthTimer = null; monthPlay.textContent = "▶ 播放"; }
+  }
+  monthPlay.addEventListener("click", function(){
+    if(monthTimer){ stopMonthPlay(); return; }
+    monthPlay.textContent = "⏸ 暫停";
+    monthTimer = setInterval(function(){
+      var idx = MONTH_YEARS.indexOf(monthYear);
+      setMonthYear(MONTH_YEARS[(idx + 1) % MONTH_YEARS.length]);
+    }, 1800);
+  });
+  monthRange.addEventListener("input", function(){ stopMonthPlay(); setMonthYear(parseInt(monthRange.value, 10)); });
+  document.getElementById("month-prev").addEventListener("click", function(){ stopMonthPlay(); var i = MONTH_YEARS.indexOf(monthYear); if(i > 0) setMonthYear(MONTH_YEARS[i - 1]); });
+  document.getElementById("month-next").addEventListener("click", function(){ stopMonthPlay(); var i = MONTH_YEARS.indexOf(monthYear); if(i < MONTH_YEARS.length - 1) setMonthYear(MONTH_YEARS[i + 1]); });
+  setMonthYear(2026);
+
+  /* Monthly data table: highlight each year's highest / lowest month (ties included; missing months skipped) */
+  (function(){
+    var mt = document.getElementById("month-table");
+    if(!mt) return;
+    mt.querySelectorAll("tbody tr").forEach(function(tr){
+      var cells = Array.prototype.slice.call(tr.querySelectorAll("td")).slice(1, 13);
+      var vals = cells.map(function(td){ var v = parseFloat(td.textContent); return isNaN(v) ? null : v; });
+      var nums = vals.filter(function(v){ return v !== null; });
+      if(!nums.length) return;
+      var mx = Math.max.apply(null, nums), mn = Math.min.apply(null, nums);
+      cells.forEach(function(td, i){
+        if(vals[i] === null) return;
+        if(vals[i] === mx) td.classList.add("cell-max");
+        if(vals[i] === mn) td.classList.add("cell-min");
+      });
+    });
+  })();
+
+  /* ---------- 7c. Yearly amplitude & SD chart (Section 7): derived from MONTHLY, complete years only ---------- */
+  var AMP_STATS = [
+    [2013, 36.8, 12, 11.7, 7, 25.1, 8.54],
+    [2014, 37.3, 1, 12.8, 8, 24.5, 7.99],
+    [2015, 37.9, 2, 12.3, 6, 25.6, 7.71],
+    [2016, 29.8, 3, 10.2, 6, 19.6, 6.47],
+    [2017, 26.4, 3, 10.2, 6, 16.2, 5.42],
+    [2018, 27.1, 2, 10.8, 8, 16.3, 5.04],
+    [2019, 21.9, 3, 8.4, 6, 13.5, 4.55],
+    [2020, 23.4, 1, 7.3, 7, 16.1, 4.97],
+    [2021, 23.3, 3, 7.7, 6, 15.6, 5.26],
+    [2022, 20.7, 3, 7.3, 6, 13.4, 3.78],
+    [2023, 18.7, 1, 8.3, 7, 10.4, 3.71],
+    [2024, 20.8, 1, 7.0, 7, 13.8, 4.11],
+    [2025, 19.0, 1, 7.1, 6, 11.9, 4.02]
+  ];
+  var ampChart = document.getElementById("amp-chart");
+  var ampRo = document.getElementById("amp-ro");
+  var ampSel = -1;
+  function drawAmp(){
+    if(!ampChart) return;
+    var W = 920, H = 340, L = 52, R = 18, T = 30, B = 40, iw = W - L - R, ih = H - T - B;
+    var vals = [];
+    AMP_STATS.forEach(function(d){ vals.push(d[5]); vals.push(d[6]); });
+    var min = 0, max = Math.max.apply(null, vals);
+    max = Math.ceil(max * 1.15);
+    var x0 = AMP_STATS[0][0], x1 = AMP_STATS[AMP_STATS.length - 1][0];
+    function X(yr){ return L + (yr - x0) / ((x1 - x0) || 1) * iw; }
+    function Y(v){ return T + (max - v) / (max - min) * ih; }
+    var svg = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="2013 至 2025 年全國 PM2.5 月均振幅與全年標準差逐年變化圖">';
+    for(var i = 0; i <= 4; i++){
+      var gv = min + (max - min) * i / 4, gy = Y(gv);
+      svg += '<line x1="' + L + '" y1="' + gy + '" x2="' + (W - R) + '" y2="' + gy + '" stroke="var(--chart-grid)" stroke-width="1"/>';
+      svg += '<text class="axis-lbl" x="' + (L - 8) + '" y="' + (gy + 4) + '" text-anchor="end">' + fmt(Math.round(gv * 10) / 10) + '</text>';
+    }
+    var cstep = iw / ((x1 - x0) || 1);
+    var cx1 = Math.max(L, X(2020) - cstep / 2), cx2 = Math.min(W - R, X(2021) + cstep / 2);
+    svg += '<rect x="' + cx1 + '" y="' + T + '" width="' + (cx2 - cx1) + '" height="' + ih + '" fill="var(--amber)" opacity="0.10"/>';
+    svg += '<text class="axis-lbl" style="fill:var(--amber);font-weight:700" x="' + ((cx1 + cx2) / 2) + '" y="' + (T + ih - 6) + '" text-anchor="middle">Covid-19 期間</text>';
+    AMP_STATS.forEach(function(d){
+      svg += '<text class="axis-lbl" x="' + X(d[0]) + '" y="' + (H - 14) + '" text-anchor="middle">' + d[0] + '</text>';
+    });
+    function linePts(idx){
+      return AMP_STATS.map(function(d){ return X(d[0]).toFixed(1) + "," + Y(d[idx]).toFixed(1); }).join(" ");
+    }
+    svg += '<polyline points="' + linePts(5) + '" fill="none" stroke="var(--red)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+    svg += '<polyline points="' + linePts(6) + '" fill="none" stroke="var(--teal)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+    var f = AMP_STATS[0], l = AMP_STATS[AMP_STATS.length - 1];
+    svg += '<text class="axis-lbl" style="font-weight:700;fill:var(--red)" x="' + X(f[0]) + '" y="' + (Y(f[5]) - 12) + '" text-anchor="middle">振幅 ' + fmt1(f[5]) + '</text>';
+    svg += '<text class="axis-lbl" style="font-weight:700;fill:var(--red)" x="' + X(l[0]) + '" y="' + (Y(l[5]) - 12) + '" text-anchor="middle">振幅 ' + fmt1(l[5]) + '</text>';
+    svg += '<text class="axis-lbl" style="font-weight:700;fill:var(--teal)" x="' + X(f[0]) + '" y="' + (Y(f[6]) + 22) + '" text-anchor="middle">標準差 ' + fmt(f[6]) + '</text>';
+    svg += '<text class="axis-lbl" style="font-weight:700;fill:var(--teal)" x="' + X(l[0]) + '" y="' + (Y(l[6]) + 22) + '" text-anchor="middle">標準差 ' + fmt(l[6]) + '</text>';
+    AMP_STATS.forEach(function(d, idx){
+      [[5, "var(--red)", "振幅"], [6, "var(--teal)", "標準差"]].forEach(function(cfg){
+        svg += '<g class="pt' + (idx === ampSel ? " active" : "") + '" data-amp-idx="' + idx + '" tabindex="0" role="button" aria-label="' + d[0] + ' 年 ' + cfg[2] + ' ' + fmt(d[cfg[0]]) + ' µg/m³，最高 ' + d[2] + ' 月 ' + fmt1(d[1]) + '，最低 ' + d[4] + ' 月 ' + fmt1(d[3]) + '">'
+             + '<circle cx="' + X(d[0]) + '" cy="' + Y(d[cfg[0]]) + '" r="13" fill="transparent"/>'
+             + '<circle class="core" cx="' + X(d[0]) + '" cy="' + Y(d[cfg[0]]) + '" r="' + (idx === ampSel ? 7 : 5) + '" style="stroke:' + cfg[1] + '"/></g>';
+      });
+    });
+    svg += "</svg>";
+    ampChart.innerHTML = svg;
+    ampChart.querySelectorAll(".pt").forEach(function(g){
+      var idx = parseInt(g.getAttribute("data-amp-idx"), 10);
+      function pick(){
+        ampSel = idx;
+        var d = AMP_STATS[idx];
+        ampRo.textContent = d[0] + " 年 · 最高 " + d[2] + " 月 " + fmt1(d[1]) + " µg/m³、最低 " + d[4] + " 月 " + fmt1(d[3]) + " µg/m³、振幅 " + fmt1(d[5]) + " µg/m³、全年標準差 " + fmt(d[6]) + " µg/m³";
+        drawAmp();
+      }
+      g.addEventListener("click", pick);
+      g.addEventListener("keydown", function(e){ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); pick(); } });
+    });
+  }
+  drawAmp();
+
+  // Quick-jump nav: highlight the section currently in view.
+  // Position-based scrollspy: the active section is the last one whose
+  // heading has crossed a detection line in the upper part of the
+  // viewport (see update()). Two earlier lines both lagged what the
+  // reader sees: an IntersectionObserver band could be skipped by short
+  // sections and never reached the final sections at the page bottom,
+  // and a line just below the sticky nav kept the previous section lit
+  // while the next section's heading was already fully on screen.
+  (function(){
+    var nav = document.querySelector(".topnav");
+    var ul = nav ? nav.querySelector("ul") : null;
+    var links = Array.prototype.slice.call(document.querySelectorAll(".topnav a"));
+    if(!nav || !ul || !links.length) return;
+    var items = [];
+    links.forEach(function(a){
+      var id = a.getAttribute("href").slice(1);
+      var heading = document.getElementById(id);
+      if(heading) items.push({ id:id, link:a, heading:heading });
+    });
+    if(!items.length) return;
+    var currentId = null;
+    function setActive(id){
+      if(id === currentId) return;
+      currentId = id;
+      var activeLink = null;
+      items.forEach(function(it){
+        var on = it.id === id;
+        it.link.classList.toggle("active", on);
+        if(on){ it.link.setAttribute("aria-current", "true"); activeLink = it.link; }
+        else { it.link.removeAttribute("aria-current"); }
+      });
+      if(!activeLink) return;
+      // Keep the active pill fully visible in the horizontally scrollable nav.
+      var left = activeLink.offsetLeft, right = left + activeLink.offsetWidth;
+      if(left < ul.scrollLeft + 4 || right > ul.scrollLeft + ul.clientWidth - 4){
+        ul.scrollLeft = Math.max(0, left - 12);
+      }
+    }
+    function update(){
+      // Detection line: 40% of the viewport height (but never above the
+      // sticky nav's bottom edge). A section becomes active as soon as
+      // its heading enters the upper reading zone — the point where the
+      // reader perceives "I am in this section now". A line hugging the
+      // nav fired too late: the next heading could sit fully visible in
+      // the top fifth of the screen while the previous item stayed lit.
+      // An anchor jump parks the target heading at scroll-padding-top
+      // (96px), which is above this line on any normal viewport, so a
+      // clicked section still lights up the moment the jump lands.
+      var line = Math.max(nav.getBoundingClientRect().bottom + 16, Math.round(window.innerHeight * 0.4));
+      // At the page bottom the last headings may never cross the line
+      // because the page cannot scroll any further — force the last section.
+      if(window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4){
+        setActive(items[items.length - 1].id);
+        return;
+      }
+      var id = null;
+      items.forEach(function(it){
+        if(it.heading.getBoundingClientRect().top <= line) id = it.id;
+      });
+      setActive(id);
+    }
+    var ticking = false;
+    function requestUpdate(){
+      if(ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(function(){ ticking = false; update(); });
+    }
+    window.addEventListener("scroll", requestUpdate, { passive:true });
+    window.addEventListener("resize", requestUpdate);
+    window.addEventListener("orientationchange", requestUpdate);
+    // Expanding a details block or a chart changes section offsets; recheck
+    // after the layout settles (scroll events cover most cases on their own).
+    document.addEventListener("click", function(){ window.setTimeout(requestUpdate, 400); });
+    // Highlight the clicked item immediately; the scroll handler then keeps
+    // it in sync with the position actually reached.
+    links.forEach(function(a){
+      a.addEventListener("click", function(){ setActive(a.getAttribute("href").slice(1)); });
+    });
+    update();
+  })();
+})();
+</script>
+</body>
+</html>
