@@ -4,11 +4,20 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
+<script>
+  // 在畫面繪製前決定深淺色：使用者按過切換鈕就用記下的選擇，否則跟隨系統設定
+  (function(){
+    var pref = null;
+    try { pref = localStorage.getItem("aq-theme"); } catch(e) {}
+    var dark = pref === "dark" || (pref !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  })();
+</script>
 <link rel="icon" href="data:," />
 <title>Taiwan Air Quality Trends — 台灣歷年空氣品質互動探索</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Noto+Serif+TC:wght@900&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#f2f5f4; --surface:#ffffff; --surface2:#e9efed; --ink:#15262e; --muted:#5a6f76;
@@ -16,13 +25,14 @@
     --red:#b3372e; --red-bg:#fbe9e7; --blue:#2b6ea6; --good:#2e8b57; --purple:#7a5aa6;
     --chart-grid:#dbe5e3; --shadow:0 8px 24px rgba(21,38,46,.07);
   }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#0d161a; --surface:#15242a; --surface2:#1b2f36; --ink:#e8f1f2; --muted:#9db4ba;
-      --line:#2b4149; --teal:#3ec2a8; --teal-dark:#7adbc6; --amber:#f0a84e; --amber-bg:#3a2c16;
-      --red:#f08a80; --red-bg:#3d2320; --blue:#6fb1e0; --good:#5fc98e; --purple:#bda6dd;
-      --chart-grid:#2b4149; --shadow:0 8px 24px rgba(0,0,0,.35);
-    }
+  /* 深色模式由 <html data-theme="dark"> 控制：<head> 的小段 script 依使用者選擇（localStorage）或系統設定先設好，避免閃爍 */
+  :root{color-scheme:light}
+  :root[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#0d161a; --surface:#15242a; --surface2:#1b2f36; --ink:#e8f1f2; --muted:#9db4ba;
+    --line:#2b4149; --teal:#3ec2a8; --teal-dark:#7adbc6; --amber:#f0a84e; --amber-bg:#3a2c16;
+    --red:#f08a80; --red-bg:#3d2320; --blue:#6fb1e0; --good:#5fc98e; --purple:#bda6dd;
+    --chart-grid:#2b4149; --shadow:0 8px 24px rgba(0,0,0,.35);
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth;scroll-padding-top:96px}
@@ -32,12 +42,25 @@
   .wrap{max-width:1080px;margin:0 auto;padding:0 20px 64px}
   /* quick-jump nav */
   .topnav{position:sticky;top:10px;z-index:60;background:var(--surface);border:1px solid var(--line);border-radius:999px;box-shadow:var(--shadow);margin-top:14px;padding:6px}
-  .topnav ul{display:flex;gap:2px;margin:0;padding:0;list-style:none;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .topnav{display:flex;align-items:center;gap:4px}
+  .topnav ul{flex:1 1 auto;min-width:0;display:flex;gap:2px;margin:0;padding:0;list-style:none;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  /* 深淺色切換鈕：固定在導覽列最右側，不隨章節清單捲動 */
+  .theme-btn{flex:none;appearance:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;min-height:40px;padding:0;border:1px solid var(--line);border-radius:999px;background:var(--surface2);color:var(--ink);cursor:pointer}
+  .theme-btn:hover{border-color:var(--teal);color:var(--teal-dark)}
+  .theme-btn:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+  .theme-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .theme-btn .i-sun{display:none}
+  [data-theme="dark"] .theme-btn .i-sun{display:block}
+  [data-theme="dark"] .theme-btn .i-moon{display:none}
   .topnav ul::-webkit-scrollbar{display:none}
+  /* 導覽列可左右滑時，在還有內容的那一側淡出，提示可以滑動 */
+  .topnav ul.fade-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+  .topnav ul.fade-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px);mask-image:linear-gradient(90deg,transparent,#000 36px)}
+  .topnav ul.fade-l.fade-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
   .topnav a{display:flex;align-items:center;white-space:nowrap;text-decoration:none;color:var(--muted);font-weight:700;font-size:.88rem;padding:8px 13px;border-radius:999px;min-height:40px}
   .topnav a:hover{color:var(--ink);background:var(--surface2)}
   .topnav a.active{background:var(--teal);color:#fff}
-  @media (prefers-color-scheme: dark){.topnav a.active{color:#06231d}}
+  [data-theme="dark"] .topnav a.active{color:#06231d}
   header{padding:30px 0 4px}
   .kicker{font-size:.82rem;font-weight:700;letter-spacing:.12em;color:var(--teal);margin:0 0 10px}
   h1{font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(1.85rem,5.2vw,3rem);line-height:1.25;margin:0 0 12px}
@@ -62,7 +85,7 @@
   .seg{display:flex;flex-wrap:wrap;gap:6px}
   .seg button{appearance:none;border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:999px;padding:7px 15px;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;min-height:40px}
   .seg button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
-  @media (prefers-color-scheme: dark){.seg button[aria-pressed="true"]{color:#06231d}}
+  [data-theme="dark"] .seg button[aria-pressed="true"]{color:#06231d}
   .check{display:inline-flex;align-items:center;gap:8px;font-size:.9rem;font-weight:700;cursor:pointer;padding:8px 2px}
   .check input{width:20px;height:20px;accent-color:var(--teal)}
   /* year scrubber */
@@ -71,7 +94,7 @@
   .scrub .yr-big{font-size:2rem;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;min-width:3.2em}
   .scrub .yr-big small{display:block;font-size:.72rem;color:var(--muted);font-weight:700;letter-spacing:.06em;margin-top:3px}
   .playbtn{appearance:none;border:1px solid var(--teal);background:var(--teal);color:#fff;border-radius:999px;padding:8px 20px;font:inherit;font-weight:900;cursor:pointer;min-height:42px}
-  @media (prefers-color-scheme: dark){.playbtn{color:#06231d}}
+  [data-theme="dark"] .playbtn{color:#06231d}
   .yeargrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
   .ycell{background:var(--surface2);border-radius:12px;padding:12px 14px}
   .ycell .n{font-size:.8rem;font-weight:700;color:var(--muted)}
@@ -87,6 +110,7 @@
   .readout .delta{font-weight:700}
   svg.chart{width:100%;height:auto;display:block}
   .axis-lbl{font-size:11px;fill:var(--muted);font-family:inherit}
+  .end-lbl{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
   .pt{cursor:pointer}
   .pt circle.core{fill:var(--surface);stroke-width:2.5}
   .pt.active circle.core{fill:var(--teal)}
@@ -102,7 +126,7 @@
   tbody tr.hl td{background:var(--surface2);font-weight:700}
   td.cell-max{background:var(--red-bg);font-weight:900;color:var(--red)}
   td.cell-min{background:#dff3ee;font-weight:900;color:#095c4e}
-  @media (prefers-color-scheme: dark){td.cell-min{background:#173a33;color:#7adbc6}}
+  [data-theme="dark"] td.cell-min{background:#173a33;color:#7adbc6}
   tbody tr.clickable{cursor:pointer}
   tbody tr.clickable:hover td{background:var(--surface2)}
   /* coverage table — compact, no horizontal scroll */
@@ -110,7 +134,7 @@
   table.coverage{font-size:.88rem}
   table.coverage th,table.coverage td{white-space:normal;text-align:left;vertical-align:top;line-height:1.5}
   table.coverage th:nth-child(2),table.coverage td:nth-child(2){white-space:nowrap;text-align:left}
-  table.coverage td:first-child{font-weight:600;min-width:9em}
+  table.coverage td:first-child{font-weight:700;min-width:9em}
   table.coverage td:last-child{color:var(--muted)}
   @media (max-width:760px){
     table.coverage{font-size:.84rem}
@@ -126,6 +150,9 @@
   .aqi-row .track{height:20px;background:var(--surface2);border-radius:6px;overflow:hidden}
   .aqi-row .fill{height:100%;background:linear-gradient(90deg,var(--amber),var(--red));border-radius:6px}
   .aqi-row .v{font-weight:900;text-align:right}
+  .aqi-break{font-size:.8rem;font-weight:700;color:var(--amber);padding:10px 6px 2px;margin-top:6px;border-top:2px dashed var(--amber)}
+  .aqi-break.first{color:var(--muted);border-top:none;margin-top:0;padding-top:0}
+  .aqi-row.new .fill{background:linear-gradient(90deg,var(--purple),var(--red))}
   .stackbar{display:flex;height:34px;border-radius:8px;overflow:hidden;margin-top:6px}
   .stackbar div{height:100%}
   .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.82rem;color:var(--muted);margin-top:12px}
@@ -135,7 +162,7 @@
   .zone .zhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
   .zone .zname{font-weight:900}
   .zone .zval{font-variant-numeric:tabular-nums;font-weight:700}
-  .zone .zval span{color:var(--muted);font-weight:500;font-size:.85rem}
+  .zone .zval span{color:var(--muted);font-weight:400;font-size:.85rem}
   .barpair{display:grid;gap:5px;margin-top:6px}
   .barpair .row{display:grid;grid-template-columns:44px 1fr 52px;gap:10px;align-items:center}
   .barpair .yr{font-size:.78rem;color:var(--muted);font-weight:700}
@@ -227,7 +254,12 @@
     <li><a href="#h-limit">數據限制</a></li>
     <li><a href="#h-src">資料來源</a></li>
   </ul>
+  <button type="button" class="theme-btn" id="theme-btn" aria-pressed="false" aria-label="切換深色模式" title="切換深色模式">
+    <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8"/></svg>
+  </button>
 </nav>
+
 
 <header>
   <p class="kicker">互動研究 · TAIWAN AIR QUALITY TRENDS</p>
@@ -352,7 +384,7 @@
 <!-- ============ 2. AQI ============ -->
 <section aria-labelledby="h-aqi">
   <h2 id="h-aqi">二、點一年，看那年的 AQI 分布</h2>
-  <p class="sub">長條是 AQI &gt; 100 的站日比例。點任一年看該年等級分布。本節自 2017 年起（AQI 上路年份，舊制 PSI 不可比）。</p>
+  <p class="sub">長條是 AQI &gt; 100 的站日比例，全部取自主計總處統計年報 Table 28，點任一年看該年等級分布。本節自 2017 年起（AQI 上路年份，舊制 PSI 不可比）。<b>注意 2019 與 2020 年之間有一道門檻斷點</b>：2020 年起的數字是用 2024 年修正後的新分級門檻回溯重算的，只能和同一段的年份比。</p>
   <div class="card">
     <div class="aqi-rows" id="aqi-rows" role="group" aria-label="選擇年份看 AQI 分布"></div>
     <div aria-live="polite">
@@ -360,16 +392,27 @@
       <div class="stackbar" id="aqi-stack" role="img" aria-label="所選年份 AQI 等級分布"></div>
       <div class="legend" id="aqi-detail-legend"></div>
     </div>
+    <div class="warnbox">
+      <b>新舊門檻差在哪裡？</b>空氣品質標準於 2024 年 9 月 30 日修正、2025 年 1 月 1 日生效（PM2.5 日均 35 → 30 µg/m³、年均 15 → 12 µg/m³，PM10 年均 50 → 30 µg/m³ 等 9 項），AQI 的分級門檻同步下修。同樣的濃度，在新門檻下會落到較高的等級，所以 <b>AQI &gt; 100 的占比在新門檻下會比較高</b>——這是算法改變，不是空氣變差。年報把 2020 年起的資料都用新門檻重算，2017–2019 年則維持原門檻，因此 2019 → 2020 的變化不能解讀為趨勢。
+      <p style="margin:10px 0 6px">同一年、兩種門檻的差距有多大？2020–2024 年剛好兩個官方來源都有數字：</p>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>年份</th><th>原門檻<br><span class="note">空氣品質帳</span></th><th>新門檻回溯<br><span class="note">年報 Table 28</span></th><th>差距（百分點）</th></tr></thead>
+          <tbody id="aqi-std-cmp"></tbody>
+        </table>
+      </div>
+      <p style="margin:8px 0 0">新門檻約高出 2.5–3.9 個百分點。要看長期趨勢，請分段比較：原門檻 2017 → 2019 年由 18.1% 降至 12.9%；新門檻 2020 → 2025 年由 13.1% 降至 8.4%。空氣品質帳的序列沒有標示回溯，數值與 2019 年以前連續，本頁推定其為原門檻，但它只到 2024 年。</p>
+    </div>
     <p class="note">2025 年：環境部表示排除沙塵暴影響後 AQI ≤ 100 占逾 92%、AQI &gt; 150 僅 0.5%；年報未調整的計算值為 AQI &gt; 100 約 8.4%。PM2.5 紅色警戒站日數由 2019 年 146 天降至 2024 年 17 天（2021 年曾高達 177 天）。更早的脈絡：2014 年 AQI &gt; 100 為 26.2%（PM2.5 手動站基礎）；1994 年開徵空污費前，PSI &gt; 100 為 7.0%——指數不同，僅供量級參考。</p>
     <details class="data">
       <summary>各等級完整分布表（DGBAS 統計年報 Table 28）</summary>
       <div class="tablewrap">
         <table>
-          <thead><tr><th>年份</th><th>站日數</th><th>良好 %</th><th>普通 %</th><th>101–150 %</th><th>151–200 %</th><th>201–300 %</th></tr></thead>
+          <thead><tr><th>年份</th><th>站日數</th><th>良好 %</th><th>普通 %</th><th>101–150 %</th><th>151–200 %</th><th>201–300 %</th><th>&gt; 100 合計 %</th></tr></thead>
           <tbody id="aqi-table"></tbody>
         </table>
       </div>
-      <p class="note">⚠️ 可比性警告：良好/普通的占比在 2020 年出現跳變（良好 47.9% → 35.1%），且年報推算的 2020 年 &gt;100 占比（13.0%）與空氣品質帳（10.1%）不一致。年報註明 2020 年起數據是依 2024 年 9 月 30 日修正的空氣品質標準回溯重算。本頁長條趨勢統一採用空氣品質帳的 &gt;100% 序列，分布明細採年報 Table 28，兩者口徑差異請留意。</p>
+      <p class="note">＊ 2020 年起依 2024 年 9 月 30 日修正的空氣品質標準回溯重算（新門檻），2017–2019 年為原門檻。良好／普通的占比因此在 2020 年出現跳變（良好 47.9% → 35.1%），這是門檻改變造成的，不是空氣品質驟變。本節長條與分布明細都採本表；「&gt; 100 合計」為 101–150、151–200、201–300 三欄相加。</p>
     </details>
   </div>
 </section>
@@ -498,11 +541,11 @@
 <!-- ============ 4b. Waste incinerators ============ -->
 <section aria-labelledby="h-incin">
   <h2 id="h-incin">五、垃圾焚化廠在哪裡？周邊空氣怎麼變？</h2>
-  <p class="sub">焚化廠分散在 16 縣市，全台 25 座營運中、合計 24,950 噸／日。名單自 1991 年起，周邊 PM2.5 為 2013–2025 年。周邊濃度為區域整體結果，不能直接視為單一焚化廠的貢獻。</p>
+  <p class="sub">焚化廠分散在 15 縣市，全台 25 座營運中、合計 24,950 噸／日。名單自 1991 年起，周邊 PM2.5 為 2013–2025 年。周邊濃度為區域整體結果，不能直接視為單一焚化廠的貢獻。</p>
 
   <div class="card">
     <h3 style="margin:0 0 6px;font-size:1.12rem;font-weight:900">分布總覽：哪個縣市最多？哪裡沒有？</h3>
-    <p style="margin:0;font-size:.94rem">焚化廠是「一縣市一廠」政策的產物，但最後沒有每個縣市都蓋成。高雄市最多（4 座），臺北市、新北市、臺中市各 3 座；南投縣、雲林縣、花蓮縣與離島三縣市沒有營運中的大型焚化廠，垃圾需跨縣市代燒或以其他方式處理。點下方完整名單可以逐廠查所在區、設計量與啟用年。</p>
+    <p style="margin:0;font-size:.94rem">焚化廠是「一縣市一廠」政策的產物，但最後沒有每個縣市都蓋成。高雄市最多（4 座），臺北市、新北市、臺中市各 3 座；新竹縣、南投縣、雲林縣、花蓮縣與離島三縣市共 7 縣市沒有營運中的大型焚化廠（新竹縣竹北新廠尚未納入，見下方名單說明），垃圾需跨縣市代燒或以其他方式處理。點下方完整名單可以逐廠查所在區、設計量與啟用年。</p>
     <div class="dist-grid" aria-label="焚化廠分布摘要">
       <div class="dist-box"><h4>北北基 · 7 座</h4><div class="cnt">8,400 <small>噸／日</small></div><p>基隆天外天；臺北內湖、木柵、北投；新北新店、樹林、八里。全台最密集，多設於都會邊緣山區或河濱。</p></div>
       <div class="dist-box"><h4>桃竹苗 · 3 座</h4><div class="cnt">2,750 <small>噸／日</small></div><p>桃園中壢、新竹市、苗栗竹南。桃園另有觀音生質能中心（2021 年後新設施，不在本節 25 座傳統名單內）。</p></div>
@@ -512,7 +555,7 @@
       <div class="dist-box"><h4>東部 · 2 座</h4><div class="cnt">900 <small>噸／日</small></div><p>宜蘭利澤、臺東。臺東廠 2005 年完工後閒置多年，2023 年 2 月 2 日才正式營運；花蓮縣無焚化廠。</p></div>
     </div>
     <div class="incin-stats">
-      <div class="ycell"><div class="n">營運中大型焚化廠</div><div class="v">25 <small>座 · 16 縣市</small></div><div class="d flat">另有雲林林內 1 座完工未營運</div></div>
+      <div class="ycell"><div class="n">營運中大型焚化廠</div><div class="v">25 <small>座 · 15 縣市</small></div><div class="d flat">另有雲林林內 1 座完工未營運</div></div>
       <div class="ycell"><div class="n">設計處理量合計</div><div class="v">24,950 <small>噸／日</small></div><div class="d flat">最大：北投、南區各 1,800 噸／日；最小：嘉義市、臺東各 300 噸／日</div></div>
       <div class="ycell"><div class="n">每年實際焚化量</div><div class="v">630–650 <small>萬公噸／年</small></div><div class="d flat">環境部環境管理署統計；產出底渣約 100 萬公噸／年</div></div>
     </div>
@@ -759,9 +802,9 @@
       <li><b>電廠／工業區周邊的歸因界線：</b>第四節的周邊測站濃度是區域排放、氣象與境外傳輸的綜合結果，不能直接解讀為單一設施的貢獻變化；且龍井（台中電廠）、麥寮（六輕）、林園、林口（林口電廠）、永安（興達電廠）本身沒有手動站，周邊組別以鄰近手動站代表，與設施的實際下風暴露仍有距離。</li>
       <li><b>電廠周邊多污染物的口徑（第四節）：</b>PM2.5 為手動站年均，PM10、SO₂、NO₂ 為一般自動站年均，兩套口徑不同，數值不可直接相減或互比；AQI 年均僅呈現 2020–2025 年（新標準回溯計算），舊標準年均因分級門檻不同不予拼接。切換污染物時多出的沙鹿、崙背、林園、林口為自動站，其 PM2.5 自動值與手動值亦不可混用，故不列入 PM2.5 曲線；陽明站只有手動 PM2.5，無自動污染物與 AQI 資料。</li>
       <li><b>焚化廠周邊的歸因界線（第五節）：</b>焚化廠所在鄉鎮市區多數沒有手動站，周邊曲線以同縣市或鄰近測站（距離 5–20 公里）代表，不是廠界或下風處的量測；且 PM2.5 年均無法呈現焚化廠最受關注的戴奧辛、重金屬與異味，評價單一焚化廠應查其煙囪連續監測與戴奧辛定期檢測，而非周邊 PM2.5。焚化廠座數的口徑亦隨時間變動：RAMS 清單為 24 座（未含 2023 年才營運的臺東廠），加計臺東為 25 座營運中；新竹縣竹北新廠尚未納入長期序列。臺東廠 2023 年才營運，其周邊 2013–2022 年數值為未運轉期間的背景值。</li>
-      <li><b>PM2.5 有兩套序列：</b>手動（重量法，31 站，2014 年起部署）是 headline 序列；自動（貝他衰減法）約高 1–2 µg/m³。2009 年的 33.3 µg/m³ 只有自動值——<b>兩套序列絕不可拼接成一條線</b>。</li>
+      <li><b>PM2.5 有兩套序列：</b>手動（重量法，2013 年起有全國年均；2013–2014 年 30 站，2015 年起 31 站）是 headline 序列；自動（貝他衰減法）約高 1–2 µg/m³。2009 年的 33.3 µg/m³ 只有自動值——<b>兩套序列絕不可拼接成一條線</b>。</li>
       <li><b>PSI → AQI 斷點（2016 年 12 月）：</b>2017 年前的指數占比是 PSI 基礎，與 AQI 不可比。</li>
-      <li><b>2024 年標準修正：</b>AQI 分級門檻改變，年報將 2020 年起數據以新門檻回溯重算，良好/普通分布在 2020 年出現跳變；同年 &gt;100 占比兩官方來源仍不一致（10.1% vs 13.0%）。</li>
+      <li><b>2024 年標準修正：</b>AQI 分級門檻改變，年報將 2020 年起數據以新門檻回溯重算，2017–2019 年維持原門檻，良好/普通分布在 2020 年出現跳變。第二節長條全部採年報 Table 28，並在 2019／2020 之間標示斷點；空氣品質帳的 &gt;100 占比未回溯（推定為原門檻，2020 年 10.1%，年報新門檻為 13.1%），2020–2024 年兩者相差 2.5–3.9 個百分點，只放在對照表，不與年報序列混用。</li>
       <li><b>O₃ 指標歧義：</b>環境部表格約 52–58 ppb 與 headline 約 30 ppb 是不同平均方式（全時年均 vs 每日最大 8 小時），引用前須確認定義。</li>
       <li><b>測站涵蓋變化：</b>核心國家監測網 77 站（一般 60、工業 5、交通 6，及其他類型）；若計入其他站型，2020 年底為 85 站。2017–2020 年布建的約 1 萬個低成本感測器<b>不是</b>參考級量測，不可與測站數據混用。年站日數由 2017 年約 21,876 增至 2025 年 22,263。</li>
       <li><b>初步值 vs 定案值：</b>年底數字會修訂——2025 年 PM2.5 環境部曾發布 12.6（截至 12 月 3 日），定案為 12.8；2023 年亦由 13.8 修訂為 13.7。引用時應記錄數據的發布時點。</li>
@@ -823,8 +866,77 @@
   function fmt(v){ return (Math.round(v*100)/100).toString(); }
   function fmt1(v){ return (Math.round(v*10)/10).toFixed(1); }
 
+  /* ---------- 圖表共用工具 ---------- */
+  // 容器比設計寬度窄時，改用容器的實際像素寬當畫布寬（1:1 呈現），文字維持 11px，不再整張等比縮小
+  function chartBox(el, W, H){
+    var cw = el ? el.clientWidth : 0;
+    if(!cw || cw >= W) return { W:W, H:H, narrow:false };
+    var w = Math.max(280, Math.round(cw));
+    var h = Math.round(Math.min(H, Math.max(250, w * 0.62)));
+    return { W:w, H:h, narrow: w < 600 };
+  }
+  // 整數化刻度：步距取 1、2、2.5、5 × 10^n，範圍向外擴到步距的整數倍
+  function niceStep(raw){
+    var mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), mults = [1, 2, 2.5, 5, 10];
+    for(var i = 0; i < mults.length; i++){ if(raw <= mults[i] * mag * 1.0000001) return mults[i] * mag; }
+    return 10 * mag;
+  }
+  function niceTicks(min, max, count){
+    // 取最接近的整數步距（不一定往上取），讓格數落在約 3–7 格
+    var raw = ((max - min) || 1) / (count || 4);
+    var mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), step = mag, best = Infinity;
+    [1, 2, 2.5, 5, 10].forEach(function(m){ var d = Math.abs(Math.log(m * mag / raw)); if(d < best){ best = d; step = m * mag; } });
+    var lo = Math.floor(min / step + 1e-9) * step, hi = Math.ceil(max / step - 1e-9) * step;
+    if(min >= 0 && lo < 0) lo = 0;
+    var ticks = [];
+    for(var v = lo; v <= hi + step / 2; v += step) ticks.push(Math.round(v * 1e6) / 1e6);
+    return { min: ticks[0], max: ticks[ticks.length - 1], step: step, ticks: ticks };
+  }
+  // 第二條 Y 軸：用和左軸相同的格數，讓兩邊刻度落在同一組格線上
+  function alignedTicks(min, max, n){
+    var step = niceStep(((max - min) || 1) / n), lo, guard = 0;
+    while(guard++ < 20){
+      lo = Math.floor(min / step + 1e-9) * step;
+      if(min >= 0 && lo < 0) lo = 0;
+      if(lo + step * n >= max - 1e-9) break;
+      step = niceStep(step * 1.01);
+    }
+    var ticks = [];
+    for(var i = 0; i <= n; i++) ticks.push(Math.round((lo + step * i) * 1e6) / 1e6);
+    return { min: ticks[0], max: ticks[n], step: step, ticks: ticks };
+  }
+  // 年份／月份標籤每隔幾個顯示一次，才不會擠在一起
+  function labelEvery(iw, n, minGap){
+    var per = iw / Math.max(1, n - 1), k = 1;
+    while(per * k < (minGap || 40)) k++;
+    return k;
+  }
+  // 線尾標籤依 y 排序後互相推開，避免重疊
+  function spreadLabels(items, gap, top, bottom){
+    items.sort(function(a, b){ return a.y - b.y; });
+    for(var i = 1; i < items.length; i++) if(items[i].y - items[i-1].y < gap) items[i].y = items[i-1].y + gap;
+    if(items.length && items[items.length-1].y > bottom){
+      items[items.length-1].y = bottom;
+      for(var j = items.length - 2; j >= 0; j--) if(items[j+1].y - items[j].y < gap) items[j].y = items[j+1].y - gap;
+    }
+    items.forEach(function(it){ if(it.y < top) it.y = top; });
+    return items;
+  }
+  // 視窗寬度改變時重畫所有圖表（畫布寬度跟著容器走）
+  var CHART_REDRAWS = {};
+  function chartRegister(el, fn){ if(el && el.id) CHART_REDRAWS[el.id] = fn; }
+  (function(){
+    var lastW = window.innerWidth, timer = null;
+    window.addEventListener("resize", function(){
+      if(window.innerWidth === lastW) return;
+      lastW = window.innerWidth;
+      clearTimeout(timer);
+      timer = setTimeout(function(){ for(var id in CHART_REDRAWS){ if(CHART_REDRAWS.hasOwnProperty(id)) CHART_REDRAWS[id](); } }, 150);
+    });
+  })();
+
   var SERIES = {
-    pm25: { label:"PM2.5", unit:"µg/m³", color:"#0d7a68", note:"PM2.5：手動測站（31 站）全國年均，2013–2025。自動測站序列約高 1–2 µg/m³，兩者不可拼接；2009 年自動值為 33.3 µg/m³，未納入此圖。",
+    pm25: { label:"PM2.5", unit:"µg/m³", color:"#0d7a68", note:"PM2.5：手動測站（2013–2014 年 30 站，2015 年起 31 站）全國年均，2013–2025。自動測站序列約高 1–2 µg/m³，兩者不可拼接；2009 年自動值為 33.3 µg/m³，未納入此圖。",
       data:[[2013,24.0],[2014,23.6],[2015,22.0],[2016,20.0],[2017,18.3],[2018,17.5],[2019,16.2],[2020,14.1],[2021,14.4],[2022,12.4],[2023,13.7],[2024,12.8],[2025,12.8]] },
     pm10: { label:"PM10", unit:"µg/m³", color:"#2b6ea6", note:"PM10：一般自動測站全國年均，2011–2025。2025 年 28.4 µg/m³ 已低於新年均標準 30 µg/m³。",
       data:[[2011,54.3],[2012,50.5],[2013,53.1],[2014,52.0],[2015,47.1],[2016,42.9],[2017,44.0],[2018,42.6],[2019,35.7],[2020,30.1],[2021,31.2],[2022,26.1],[2023,30.3],[2024,28.1],[2025,28.4]] },
@@ -937,25 +1049,32 @@
   }
   function draw(){
     var s = SERIES[current], data = s.data;
-    var W = 920, H = 380, L = 56, R = 18, T = 30, B = 40;
+    var bx = chartBox(chartEl, 920, 380), W = bx.W, H = bx.H, L = 56, R = 18, T = 30, B = 40;
+    if(polToggle.checked && bx.narrow) T += 16;
     var iw = W-L-R, ih = H-T-B;
     var vals = data.map(function(d){return d[1];});
     var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
-    var pad = (max-min)*0.18 || 1; min = Math.max(0, min-pad); max = max+pad;
+    var pad = (max-min)*0.12 || 1;
+    var tk = niceTicks(Math.max(0, min-pad), max+pad, 4); min = tk.min; max = tk.max;
     var x0 = data[0][0], x1 = data[data.length-1][0];
     function X(yr){ return L + (yr-x0)/((x1-x0)||1)*iw; }
     function Y(v){ return T + (max-v)/(max-min)*ih; }
+    var every = labelEvery(iw, x1-x0+1, 40);
     var svg = '<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+s.label+' 趨勢圖">';
-    for(var i=0;i<=4;i++){
-      var gv = min + (max-min)*i/4, gy = Y(gv);
+    tk.ticks.forEach(function(gv){
+      var gy = Y(gv);
       svg += '<line x1="'+L+'" y1="'+gy+'" x2="'+(W-R)+'" y2="'+gy+'" stroke="var(--chart-grid)" stroke-width="1"/>';
-      svg += '<text class="axis-lbl" x="'+(L-8)+'" y="'+(gy+4)+'" text-anchor="end">'+fmt(Math.round(gv*10)/10)+'</text>';
-    }
+      svg += '<text class="axis-lbl" x="'+(L-8)+'" y="'+(gy+4)+'" text-anchor="end">'+fmt(gv)+'</text>';
+    });
     if(polToggle.checked){
+      var pi = 0;
       POLICIES.forEach(function(p){
         if(p.y>=x0 && p.y<=x1){
+          var ly = bx.narrow ? (T-8-(pi%2)*16) : (T-8);
+          var lx = Math.max(L+30, Math.min(W-R-30, X(p.y)));
           svg += '<line x1="'+X(p.y)+'" y1="'+T+'" x2="'+X(p.y)+'" y2="'+(T+ih)+'" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="5 4"/>';
-          svg += '<text class="axis-lbl" style="fill:var(--amber);font-weight:700" x="'+X(p.y)+'" y="'+(T-8)+'" text-anchor="middle">'+p.label+'</text>';
+          svg += '<text class="axis-lbl" style="fill:var(--amber);font-weight:700" x="'+(bx.narrow?lx:X(p.y))+'" y="'+ly+'" text-anchor="middle">'+(bx.narrow?p.label.replace(/^\d{4} /,""):p.label)+'</text>';
+          pi++;
         }
       });
     }
@@ -964,17 +1083,17 @@
       var cx1 = Math.max(L, X(2020)-cstep/2), cx2 = Math.min(W-R, X(2021)+cstep/2);
       if(cx2>cx1){
         svg += '<rect x="'+cx1+'" y="'+T+'" width="'+(cx2-cx1)+'" height="'+ih+'" fill="var(--amber)" opacity="0.10"/>';
-        svg += '<text class="axis-lbl" style="fill:var(--amber);font-weight:700" x="'+((cx1+cx2)/2)+'" y="'+(T+ih-6)+'" text-anchor="middle">Covid-19 期間</text>';
+        svg += '<text class="axis-lbl" style="fill:var(--amber);font-weight:700" x="'+((cx1+cx2)/2)+'" y="'+(T+ih-6)+'" text-anchor="middle">'+(bx.narrow?"Covid-19":"Covid-19 期間")+'</text>';
       }
     }
     data.forEach(function(d){
-      svg += '<text class="axis-lbl" x="'+X(d[0])+'" y="'+(H-14)+'" text-anchor="middle">'+d[0]+'</text>';
+      if((x1-d[0])%every===0) svg += '<text class="axis-lbl" x="'+X(d[0])+'" y="'+(H-14)+'" text-anchor="middle">'+d[0]+'</text>';
     });
     var pts = data.map(function(d){ return X(d[0]).toFixed(1)+","+Y(d[1]).toFixed(1); }).join(" ");
     svg += '<polygon points="'+L+","+(T+ih)+" "+pts+" "+(W-R)+","+(T+ih)+'" fill="'+s.color+'" opacity="0.08"/>';
     svg += '<polyline points="'+pts+'" fill="none" stroke="'+s.color+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
-    svg += '<text class="axis-lbl" style="font-weight:700;fill:var(--ink)" x="'+X(data[0][0])+'" y="'+(Y(data[0][1])-12)+'" text-anchor="middle">'+fmt(data[0][1])+'</text>';
-    svg += '<text class="axis-lbl" style="font-weight:700;fill:var(--ink)" x="'+X(data[data.length-1][0])+'" y="'+(Y(data[data.length-1][1])-12)+'" text-anchor="middle">'+fmt(data[data.length-1][1])+'</text>';
+    svg += '<text class="axis-lbl" style="font-weight:700;fill:var(--ink)" x="'+(X(data[0][0])-4)+'" y="'+(Y(data[0][1])-12)+'" text-anchor="start">'+fmt(data[0][1])+'</text>';
+    svg += '<text class="axis-lbl" style="font-weight:700;fill:var(--ink)" x="'+(X(data[data.length-1][0])+4)+'" y="'+(Y(data[data.length-1][1])-12)+'" text-anchor="end">'+fmt(data[data.length-1][1])+'</text>';
     data.forEach(function(d, idx){
       svg += '<g class="pt'+(idx===selIdx?" active":"")+'" data-idx="'+idx+'" tabindex="0" role="button" aria-label="'+d[0]+' 年 '+s.label+' '+fmt(d[1])+' '+s.unit+'">'
            + '<circle cx="'+X(d[0])+'" cy="'+Y(d[1])+'" r="14" fill="transparent"/>'
@@ -982,6 +1101,8 @@
     });
     svg += "</svg>";
     chartEl.innerHTML = svg;
+    chartRegister(chartEl, draw);
+
     chartEl.querySelectorAll(".pt").forEach(function(g){
       var idx = parseInt(g.getAttribute("data-idx"),10);
       g.addEventListener("click", function(){ setSel(idx); });
@@ -1050,14 +1171,30 @@
   ];
   var GRADE_COLORS=["var(--good)","#c9a227","#e07b24","var(--red)","#7a2d8e"];
   var GRADE_NAMES=["良好 0–50","普通 51–100","敏感族群不健康 101–150","不健康 151–200","非常不健康 201–300"];
+  // AQI = 空氣品質帳的 >100 占比（未回溯，數值與 2019 年以前連續，推定為原門檻），只用於對照表
+  // AQI_FULL = 統計年報 Table 28：2017–2019 原門檻；2020 年起依 2024-09-30 修正標準回溯重算（新門檻）
+  // 長條一律用 AQI_FULL 的 >100 占比（101–150 + 151–200 + 201–300），2019 與 2020 之間標示門檻斷點
+  var AQI_NEW_FROM = 2020;
+  function aqiOver100(r){ return r[4]+r[5]+r[6]; }
   var aqiRows = document.getElementById("aqi-rows");
   var rh="";
-  AQI.forEach(function(d){
-    rh += '<button type="button" class="aqi-row" data-yr="'+d[0]+'" aria-pressed="false"><span class="y">'+d[0]+'</span><span class="track"><span class="fill" style="display:block;width:'+(d[1]/20*100).toFixed(1)+'%"></span></span><span class="v">'+d[1].toFixed(1)+'%</span></button>';
+  AQI_FULL.forEach(function(r){
+    var y = r[0], v = aqiOver100(r);
+    if(y===AQI_FULL[0][0]) rh += '<div class="aqi-break first">原門檻（2017–2019）</div>';
+    if(y===AQI_NEW_FROM) rh += '<div class="aqi-break">新門檻：2024 年修正標準回溯重算（2020–2025）——與上方三年不可直接比較</div>';
+    rh += '<button type="button" class="aqi-row'+(y>=AQI_NEW_FROM?" new":"")+'" data-yr="'+y+'" aria-pressed="false"><span class="y">'+y+'</span><span class="track"><span class="fill" style="display:block;width:'+(v/20*100).toFixed(1)+'%"></span></span><span class="v">'+v.toFixed(1)+'%</span></button>';
   });
-  // include 2025 row from yearbook calc
-  rh += '<button type="button" class="aqi-row" data-yr="2025" aria-pressed="false"><span class="y">2025</span><span class="track"><span class="fill" style="display:block;width:'+(8.43/20*100).toFixed(1)+'%"></span></span><span class="v">8.4%</span></button>';
   aqiRows.innerHTML = rh;
+  // 新舊門檻對照（2020–2024 兩個官方來源都有值）
+  var cmpBody = document.getElementById("aqi-std-cmp"), ch = "";
+  AQI.forEach(function(d){
+    if(d[0] < AQI_NEW_FROM) return;
+    var nr = null; AQI_FULL.forEach(function(r){ if(r[0]===d[0]) nr = r; });
+    if(!nr) return;
+    var nv = aqiOver100(nr);
+    ch += "<tr><td>"+d[0]+"</td><td>"+d[1].toFixed(1)+"%</td><td>"+nv.toFixed(1)+"%</td><td>+"+(nv-d[1]).toFixed(1)+"</td></tr>";
+  });
+  cmpBody.innerHTML = ch;
   var aqiTitle = document.getElementById("aqi-detail-title");
   var aqiStack = document.getElementById("aqi-stack");
   var aqiLegend = document.getElementById("aqi-detail-legend");
@@ -1066,7 +1203,7 @@
     var row = null;
     AQI_FULL.forEach(function(r){ if(r[0]===yr) row = r; });
     if(!row) return;
-    aqiTitle.textContent = yr + " 年 AQI 等級分布（共 " + row[1].toLocaleString("en-US") + " 站日，年報 Table 28 口徑）";
+    aqiTitle.textContent = yr + " 年 AQI 等級分布（共 " + row[1].toLocaleString("en-US") + " 站日，年報 Table 28 口徑，" + (yr>=AQI_NEW_FROM ? "新門檻回溯" : "原門檻") + "）";
     var sh = "", lh = "";
     for(var i=0;i<5;i++){
       var v = row[2+i];
@@ -1082,7 +1219,7 @@
   showAqi(2024);
   var at = document.getElementById("aqi-table"), ah="";
   AQI_FULL.forEach(function(r){
-    ah += "<tr><td>"+r[0]+"</td><td>"+r[1].toLocaleString("en-US")+"</td><td>"+r[2].toFixed(2)+"</td><td>"+r[3].toFixed(2)+"</td><td>"+r[4].toFixed(2)+"</td><td>"+r[5].toFixed(2)+"</td><td>"+r[6].toFixed(2)+"</td></tr>";
+    ah += "<tr><td>"+r[0]+(r[0]>=AQI_NEW_FROM?"＊":"")+"</td><td>"+r[1].toLocaleString("en-US")+"</td><td>"+r[2].toFixed(2)+"</td><td>"+r[3].toFixed(2)+"</td><td>"+r[4].toFixed(2)+"</td><td>"+r[5].toFixed(2)+"</td><td>"+r[6].toFixed(2)+"</td><td><b>"+aqiOver100(r).toFixed(2)+"</b></td></tr>";
   });
   at.innerHTML = ah;
 
@@ -1193,41 +1330,53 @@
   var ML_COLORS=["#0d7a68","#b3372e","#2b6ea6","#b96a00","#7a5aa6","#4a7d2b"];
   function drawMulti(el, lines, onPick, unit){
     var U = (unit===undefined ? "µg/m³" : unit);
-    var W=920,H=360,L=52,R=16,T=26,B=38,iw=W-L-R,ih=H-T-B;
+    var bx=chartBox(el,920,360), W=bx.W, H=bx.H, L=52, R=16, T=26, B=38, iw=W-L-R, ih=H-T-B;
     var allY=[], allV=[];
     lines.forEach(function(ln){ ln.data.forEach(function(d){ allY.push(d[0]); allV.push(d[1]); }); });
     var x0=Math.min.apply(null,allY), x1=Math.max.apply(null,allY);
     var min=Math.min.apply(null,allV), max=Math.max.apply(null,allV);
-    var pad=(max-min)*0.15||1; min=Math.max(0,min-pad); max=max+pad;
+    var pad=(max-min)*0.1||1;
+    var tk=niceTicks(Math.max(0,min-pad), max+pad, 4); min=tk.min; max=tk.max;
     function X(yr){ return L+(yr-x0)/((x1-x0)||1)*iw; }
     function Y(v){ return T+(max-v)/(max-min)*ih; }
+    var every=labelEvery(iw, x1-x0+1, 40);
     var svg='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="多條序列比較圖">';
-    for(var i=0;i<=4;i++){
-      var gv=min+(max-min)*i/4, gy=Y(gv);
+    tk.ticks.forEach(function(gv){
+      var gy=Y(gv);
       svg+='<line x1="'+L+'" y1="'+gy+'" x2="'+(W-R)+'" y2="'+gy+'" stroke="var(--chart-grid)" stroke-width="1"/>';
-      svg+='<text class="axis-lbl" x="'+(L-8)+'" y="'+(gy+4)+'" text-anchor="end">'+fmt(Math.round(gv*10)/10)+'</text>';
-    }
+      svg+='<text class="axis-lbl" x="'+(L-8)+'" y="'+(gy+4)+'" text-anchor="end">'+fmt(gv)+'</text>';
+    });
     for(var yr=x0; yr<=x1; yr++){
-      svg+='<text class="axis-lbl" x="'+X(yr)+'" y="'+(H-12)+'" text-anchor="middle">'+yr+'</text>';
+      if((x1-yr)%every===0) svg+='<text class="axis-lbl" x="'+X(yr)+'" y="'+(H-12)+'" text-anchor="middle">'+yr+'</text>';
     }
     if(x0<=2020 && x1>=2021){
       var cstep2=iw/((x1-x0)||1), cbx=X(2020)-cstep2/2;
       svg+='<rect x="'+cbx+'" y="'+T+'" width="'+(cstep2*2)+'" height="'+ih+'" fill="var(--amber)" opacity="0.10"/>';
-      svg+='<text class="axis-lbl" style="fill:var(--amber);font-weight:700" x="'+(cbx+cstep2)+'" y="'+(T+ih-6)+'" text-anchor="middle">Covid-19 期間</text>';
+      svg+='<text class="axis-lbl" style="fill:var(--amber);font-weight:700" x="'+(cbx+cstep2)+'" y="'+(T+ih-6)+'" text-anchor="middle">'+(bx.narrow?"Covid-19":"Covid-19 期間")+'</text>';
     }
+    var ends=[];
     lines.forEach(function(ln, li){
       var pts=ln.data.map(function(d){ return X(d[0]).toFixed(1)+","+Y(d[1]).toFixed(1); }).join(" ");
       svg+='<polyline points="'+pts+'" fill="none" stroke="'+ln.color+'" stroke-width="'+(ln.dash?2:3)+'" stroke-linejoin="round" stroke-linecap="round"'+(ln.dash?' stroke-dasharray="6 4" opacity="0.75"':"")+'/>';
       var last=ln.data[ln.data.length-1];
-      svg+='<text class="axis-lbl" style="font-weight:700;fill:'+ln.color+'" x="'+Math.min(X(last[0])+8,W-4)+'" y="'+(Y(last[1])+4)+'" text-anchor="end">'+ln.label+" "+fmt(last[1])+'</text>';
+      ends.push({ y:Y(last[1])+4, x:X(last[0])-12, color:ln.color, text:ln.label+" "+fmt(last[1]) });
+    });
+    lines.forEach(function(ln, li){
       ln.data.forEach(function(d, di){
         svg+='<g class="pt" data-line="'+li+'" data-idx="'+di+'" tabindex="0" role="button" aria-label="'+ln.label+" "+d[0]+" 年 "+fmt(d[1])+(U?" "+U:"")+'">'
           +'<circle cx="'+X(d[0])+'" cy="'+Y(d[1])+'" r="13" fill="transparent"/>'
           +'<circle class="core" cx="'+X(d[0])+'" cy="'+Y(d[1])+'" r="5" style="stroke:'+ln.color+'"/></g>';
       });
     });
+    // 線尾標籤最後畫（壓在線與圓點上方，有底色描邊），並依 y 推開避免重疊
+    spreadLabels(ends, 15, T+10, T+ih-4).forEach(function(e){
+      svg+='<text class="axis-lbl end-lbl" style="font-weight:700;fill:'+e.color+';pointer-events:none" x="'+e.x+'" y="'+e.y+'" text-anchor="end">'+e.text+'</text>';
+    });
     svg+="</svg>";
     el.innerHTML=svg;
+
+    chartRegister(el, function(){ drawMulti(el, lines, onPick, unit); });
+
     el.querySelectorAll(".pt").forEach(function(g){
       var ln=lines[parseInt(g.getAttribute("data-line"),10)];
       var d=ln.data[parseInt(g.getAttribute("data-idx"),10)];
@@ -1659,30 +1808,35 @@
   }
   function drawDual(){
     var g=GEN[genKey];
-    var W=920,H=380,L=58,R=58,T=30,B=40,iw=W-L-R,ih=H-T-B;
+    var bx=chartBox(genChart,920,380), W=bx.W, H=bx.H, L=58, R=58, T=30, B=40;
+    if(bx.narrow) T += 16;
+    var iw=W-L-R, ih=H-T-B;
     var yrs=[2017,2018,2019,2020,2021,2022,2023,2024,2025];
     function X(yr){ return L+(yr-2017)/8*iw; }
+    var every=labelEvery(iw, yrs.length, 40);
     var gv=g.data.filter(function(d){ return d[1]!==null; }).map(function(d){ return d[1]; });
     var gmin=Math.min.apply(null,gv), gmax=Math.max.apply(null,gv);
-    var gpad=(gmax-gmin)*0.18||1; gmin=Math.max(0,gmin-gpad); gmax=gmax+gpad;
+    var gpad=(gmax-gmin)*0.12||1;
+    var gtk=niceTicks(Math.max(0,gmin-gpad), gmax+gpad, 4); gmin=gtk.min; gmax=gtk.max;
     function Yg(v){ return T+(gmax-v)/(gmax-gmin)*ih; }
     var pv=PM25_17.map(function(d){ return d[1]; });
     var pmin=Math.min.apply(null,pv), pmax=Math.max.apply(null,pv);
-    var ppad=(pmax-pmin)*0.3||1; pmin=Math.max(0,pmin-ppad); pmax=pmax+ppad;
+    var ppad=(pmax-pmin)*0.25||1;
+    var ptk=alignedTicks(Math.max(0,pmin-ppad), pmax+ppad, gtk.ticks.length-1); pmin=ptk.min; pmax=ptk.max;
     function Yp(v){ return T+(pmax-v)/(pmax-pmin)*ih; }
     var svg='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+g.label+'與全國 PM2.5 對照圖">';
     var stepx=iw/8;
     svg+='<rect x="'+(X(2020)-stepx/2)+'" y="'+T+'" width="'+(stepx*2)+'" height="'+ih+'" fill="var(--amber)" opacity="0.10"/>';
-    svg+='<text class="axis-lbl" style="fill:var(--amber);font-weight:700" x="'+X(2020.5)+'" y="'+(T+ih-6)+'" text-anchor="middle">Covid-19 期間</text>';
-    for(var i=0;i<=4;i++){
-      var v1=gmin+(gmax-gmin)*i/4, gy=Yg(v1), v2=pmin+(pmax-pmin)*i/4;
+    svg+='<text class="axis-lbl" style="fill:var(--amber);font-weight:700" x="'+X(2020.5)+'" y="'+(T+ih-6)+'" text-anchor="middle">'+(bx.narrow?"Covid-19":"Covid-19 期間")+'</text>';
+    gtk.ticks.forEach(function(v1, i){
+      var gy=Yg(v1), v2=ptk.ticks[i];
       svg+='<line x1="'+L+'" y1="'+gy+'" x2="'+(W-R)+'" y2="'+gy+'" stroke="var(--chart-grid)" stroke-width="1"/>';
       svg+='<text class="axis-lbl" x="'+(L-8)+'" y="'+(gy+4)+'" text-anchor="end">'+Math.round(v1).toLocaleString("en-US")+'</text>';
-      svg+='<text class="axis-lbl" x="'+(W-R+8)+'" y="'+(gy+4)+'">'+fmt(Math.round(v2*10)/10)+'</text>';
-    }
-    svg+='<text class="axis-lbl" style="font-weight:700;fill:'+g.color+'" x="'+L+'" y="'+(T-8)+'">'+g.label+'（億度，左軸）</text>';
-    svg+='<text class="axis-lbl" style="font-weight:700;fill:var(--teal)" x="'+(W-R)+'" y="'+(T-8)+'" text-anchor="end">全國 PM2.5（µg/m³，右軸）</text>';
-    yrs.forEach(function(y){ svg+='<text class="axis-lbl" x="'+X(y)+'" y="'+(H-14)+'" text-anchor="middle">'+y+'</text>'; });
+      svg+='<text class="axis-lbl" x="'+(W-R+8)+'" y="'+(gy+4)+'">'+fmt(v2)+'</text>';
+    });
+    svg+='<text class="axis-lbl" style="font-weight:700;fill:'+g.color+'" x="'+(bx.narrow?4:L)+'" y="'+(bx.narrow?T-24:T-8)+'">'+g.label+'（億度，左軸）</text>';
+    svg+='<text class="axis-lbl" style="font-weight:700;fill:var(--teal)" x="'+(bx.narrow?W-4:W-R)+'" y="'+(T-8)+'" text-anchor="end">全國 PM2.5（µg/m³，右軸）</text>';
+    yrs.forEach(function(y){ if((2025-y)%every===0) svg+='<text class="axis-lbl" x="'+X(y)+'" y="'+(H-14)+'" text-anchor="middle">'+y+'</text>'; });
     var run=[];
     function flushRun(){
       if(run.length>1) svg+='<polyline points="'+run.join(" ")+'" fill="none" stroke="'+g.color+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
@@ -1708,6 +1862,8 @@
     });
     svg+="</svg>";
     genChart.innerHTML=svg;
+    chartRegister(genChart, drawDual);
+
     genChart.querySelectorAll(".pt").forEach(function(el){
       function pick(){ showGenYear(parseInt(el.getAttribute("data-yr"),10)); }
       el.addEventListener("click", pick);
@@ -1869,28 +2025,37 @@
   });
   function drawMonth(){
     var info = MONTHLY[monthYear], data = info.data;
-    var W = 920, H = 360, L = 52, R = 16, T = 36, B = 40, iw = W - L - R, ih = H - T - B;
+    var bx = chartBox(monthChart, 920, 360), W = bx.W, H = bx.H, L = 52, R = 16, T = 36, B = 40, iw = W - L - R, ih = H - T - B;
     var all = [];
     MONTH_YEARS.forEach(function(y){ MONTHLY[y].data.forEach(function(v){ if(v !== null) all.push(v); }); });
     var min = Math.min.apply(null, all), max = Math.max.apply(null, all);
-    var pad = (max - min) * 0.15 || 1;
-    min = Math.max(0, Math.floor(min - pad)); max = Math.ceil(max + pad);
+    var pad = (max - min) * 0.1 || 1;
+    var tk = niceTicks(Math.max(0, min - pad), max + pad, 4); min = tk.min; max = tk.max;
     function X(m){ return L + (m - 1) / 11 * iw; }
     function Y(v){ return T + (max - v) / (max - min) * ih; }
+    var every = labelEvery(iw, 12, 32);
     var svg = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + monthYear + ' 年全國 PM2.5 逐月折線圖">';
-    for(var i = 0; i <= 4; i++){
-      var gv = min + (max - min) * i / 4, gy = Y(gv);
+    tk.ticks.forEach(function(gv){
+      var gy = Y(gv);
       svg += '<line x1="' + L + '" y1="' + gy + '" x2="' + (W - R) + '" y2="' + gy + '" stroke="var(--chart-grid)" stroke-width="1"/>';
-      svg += '<text class="axis-lbl" x="' + (L - 8) + '" y="' + (gy + 4) + '" text-anchor="end">' + fmt(Math.round(gv * 10) / 10) + '</text>';
-    }
+      svg += '<text class="axis-lbl" x="' + (L - 8) + '" y="' + (gy + 4) + '" text-anchor="end">' + fmt(gv) + '</text>';
+    });
     var bw = iw / 11;
     svg += '<rect x="' + (X(info.lnyMonth) - bw / 2) + '" y="' + T + '" width="' + bw + '" height="' + ih + '" fill="var(--red)" opacity="0.07"/>';
     svg += '<line x1="' + X(info.lnyMonth) + '" y1="' + T + '" x2="' + X(info.lnyMonth) + '" y2="' + (T + ih) + '" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.65"/>';
     var ltx = Math.max(86, Math.min(W - 86, X(info.lnyMonth)));
     svg += '<text class="axis-lbl" style="fill:var(--red);font-weight:700" x="' + ltx + '" y="' + (T - 12) + '" text-anchor="middle">農曆新年 · ' + info.lnyDate + '</text>';
+    var firstNull = 0;
     for(var m = 1; m <= 12; m++){
-      svg += '<text class="axis-lbl" x="' + X(m) + '" y="' + (H - 14) + '" text-anchor="middle">' + m + '月</text>';
-      if(data[m - 1] === null) svg += '<text class="axis-lbl" x="' + X(m) + '" y="' + (T + ih - 8) + '" text-anchor="middle">無資料</text>';
+      if((m - 1) % every === 0) svg += '<text class="axis-lbl" x="' + X(m) + '" y="' + (H - 14) + '" text-anchor="middle">' + m + '月</text>';
+      if(data[m - 1] === null && !firstNull) firstNull = m;
+    }
+    if(firstNull){
+      var nx = bx.narrow ? (X(firstNull) + X(12)) / 2 : null;
+      for(var mm = firstNull; mm <= 12; mm++){
+        if(bx.narrow){ if(mm === firstNull) svg += '<text class="axis-lbl" x="' + nx + '" y="' + (T + ih - 8) + '" text-anchor="middle">無資料</text>'; }
+        else if(data[mm - 1] === null) svg += '<text class="axis-lbl" x="' + X(mm) + '" y="' + (T + ih - 8) + '" text-anchor="middle">無資料</text>';
+      }
     }
     var run = [];
     function flushRun(){
@@ -1904,8 +2069,12 @@
     flushRun();
     var hiM = 1, loM = 1, hiV = -1, loV = 1e9;
     data.forEach(function(v, idx){ if(v === null) return; if(v > hiV){ hiV = v; hiM = idx + 1; } if(v < loV){ loV = v; loM = idx + 1; } });
-    svg += '<text class="axis-lbl" style="font-weight:700;fill:var(--ink)" x="' + X(hiM) + '" y="' + (Y(hiV) - 12) + '" text-anchor="middle">最高 ' + fmt1(hiV) + '</text>';
-    if(loM !== hiM) svg += '<text class="axis-lbl" style="font-weight:700;fill:var(--ink)" x="' + X(loM) + '" y="' + (Y(loV) + 22) + '" text-anchor="middle">最低 ' + fmt1(loV) + '</text>';
+    // 標在第一或最後一個月時改為靠左／靠右對齊，避免壓到 Y 軸或超出圖框
+    function edgeAnchor(m){ return m === 1 ? ['start', -6] : (m === 12 ? ['end', 6] : ['middle', 0]); }
+    var ha = edgeAnchor(hiM), la = edgeAnchor(loM);
+    svg += '<text class="axis-lbl end-lbl" style="font-weight:700;fill:var(--ink)" x="' + (X(hiM) + ha[1]) + '" y="' + (Y(hiV) - 12) + '" text-anchor="' + ha[0] + '">最高 ' + fmt1(hiV) + '</text>';
+    if(loM !== hiM) svg += '<text class="axis-lbl end-lbl" style="font-weight:700;fill:var(--ink)" x="' + (X(loM) + la[1]) + '" y="' + (Y(loV) + 22) + '" text-anchor="' + la[0] + '">最低 ' + fmt1(loV) + '</text>';
+
     data.forEach(function(v, idx){
       if(v === null) return;
       var m = idx + 1;
@@ -1915,6 +2084,8 @@
     });
     svg += "</svg>";
     monthChart.innerHTML = svg;
+    chartRegister(monthChart, drawMonth);
+
     monthChart.querySelectorAll(".pt").forEach(function(g){
       var m = parseInt(g.getAttribute("data-m"), 10);
       function pick(){
@@ -1990,26 +2161,26 @@
   var ampSel = -1;
   function drawAmp(){
     if(!ampChart) return;
-    var W = 920, H = 340, L = 52, R = 18, T = 30, B = 40, iw = W - L - R, ih = H - T - B;
+    var bx = chartBox(ampChart, 920, 340), W = bx.W, H = bx.H, L = 52, R = 18, T = 30, B = 40, iw = W - L - R, ih = H - T - B;
     var vals = [];
     AMP_STATS.forEach(function(d){ vals.push(d[5]); vals.push(d[6]); });
-    var min = 0, max = Math.max.apply(null, vals);
-    max = Math.ceil(max * 1.15);
+    var tk = niceTicks(0, Math.max.apply(null, vals) * 1.12, 4), min = tk.min, max = tk.max;
     var x0 = AMP_STATS[0][0], x1 = AMP_STATS[AMP_STATS.length - 1][0];
     function X(yr){ return L + (yr - x0) / ((x1 - x0) || 1) * iw; }
     function Y(v){ return T + (max - v) / (max - min) * ih; }
+    var every = labelEvery(iw, x1 - x0 + 1, 40);
     var svg = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="2013 至 2025 年全國 PM2.5 月均振幅與全年標準差逐年變化圖">';
-    for(var i = 0; i <= 4; i++){
-      var gv = min + (max - min) * i / 4, gy = Y(gv);
+    tk.ticks.forEach(function(gv){
+      var gy = Y(gv);
       svg += '<line x1="' + L + '" y1="' + gy + '" x2="' + (W - R) + '" y2="' + gy + '" stroke="var(--chart-grid)" stroke-width="1"/>';
-      svg += '<text class="axis-lbl" x="' + (L - 8) + '" y="' + (gy + 4) + '" text-anchor="end">' + fmt(Math.round(gv * 10) / 10) + '</text>';
-    }
+      svg += '<text class="axis-lbl" x="' + (L - 8) + '" y="' + (gy + 4) + '" text-anchor="end">' + fmt(gv) + '</text>';
+    });
     var cstep = iw / ((x1 - x0) || 1);
     var cx1 = Math.max(L, X(2020) - cstep / 2), cx2 = Math.min(W - R, X(2021) + cstep / 2);
     svg += '<rect x="' + cx1 + '" y="' + T + '" width="' + (cx2 - cx1) + '" height="' + ih + '" fill="var(--amber)" opacity="0.10"/>';
-    svg += '<text class="axis-lbl" style="fill:var(--amber);font-weight:700" x="' + ((cx1 + cx2) / 2) + '" y="' + (T + ih - 6) + '" text-anchor="middle">Covid-19 期間</text>';
+    svg += '<text class="axis-lbl" style="fill:var(--amber);font-weight:700" x="' + ((cx1 + cx2) / 2) + '" y="' + (T + ih - 6) + '" text-anchor="middle">' + (bx.narrow ? 'Covid-19' : 'Covid-19 期間') + '</text>';
     AMP_STATS.forEach(function(d){
-      svg += '<text class="axis-lbl" x="' + X(d[0]) + '" y="' + (H - 14) + '" text-anchor="middle">' + d[0] + '</text>';
+      if((x1 - d[0]) % every === 0) svg += '<text class="axis-lbl" x="' + X(d[0]) + '" y="' + (H - 14) + '" text-anchor="middle">' + d[0] + '</text>';
     });
     function linePts(idx){
       return AMP_STATS.map(function(d){ return X(d[0]).toFixed(1) + "," + Y(d[idx]).toFixed(1); }).join(" ");
@@ -2017,10 +2188,10 @@
     svg += '<polyline points="' + linePts(5) + '" fill="none" stroke="var(--red)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
     svg += '<polyline points="' + linePts(6) + '" fill="none" stroke="var(--teal)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
     var f = AMP_STATS[0], l = AMP_STATS[AMP_STATS.length - 1];
-    svg += '<text class="axis-lbl" style="font-weight:700;fill:var(--red)" x="' + X(f[0]) + '" y="' + (Y(f[5]) - 12) + '" text-anchor="middle">振幅 ' + fmt1(f[5]) + '</text>';
-    svg += '<text class="axis-lbl" style="font-weight:700;fill:var(--red)" x="' + X(l[0]) + '" y="' + (Y(l[5]) - 12) + '" text-anchor="middle">振幅 ' + fmt1(l[5]) + '</text>';
-    svg += '<text class="axis-lbl" style="font-weight:700;fill:var(--teal)" x="' + X(f[0]) + '" y="' + (Y(f[6]) + 22) + '" text-anchor="middle">標準差 ' + fmt(f[6]) + '</text>';
-    svg += '<text class="axis-lbl" style="font-weight:700;fill:var(--teal)" x="' + X(l[0]) + '" y="' + (Y(l[6]) + 22) + '" text-anchor="middle">標準差 ' + fmt(l[6]) + '</text>';
+    svg += '<text class="axis-lbl" style="font-weight:700;fill:var(--red)" x="' + (X(f[0]) - 4) + '" y="' + (Y(f[5]) - 12) + '" text-anchor="start">振幅 ' + fmt1(f[5]) + '</text>';
+    svg += '<text class="axis-lbl" style="font-weight:700;fill:var(--red)" x="' + (X(l[0]) + 4) + '" y="' + (Y(l[5]) - 12) + '" text-anchor="end">振幅 ' + fmt1(l[5]) + '</text>';
+    svg += '<text class="axis-lbl" style="font-weight:700;fill:var(--teal)" x="' + (X(f[0]) - 4) + '" y="' + (Y(f[6]) + 22) + '" text-anchor="start">標準差 ' + fmt(f[6]) + '</text>';
+    svg += '<text class="axis-lbl" style="font-weight:700;fill:var(--teal)" x="' + (X(l[0]) + 4) + '" y="' + (Y(l[6]) + 22) + '" text-anchor="end">標準差 ' + fmt(l[6]) + '</text>';
     AMP_STATS.forEach(function(d, idx){
       [[5, "var(--red)", "振幅"], [6, "var(--teal)", "標準差"]].forEach(function(cfg){
         svg += '<g class="pt' + (idx === ampSel ? " active" : "") + '" data-amp-idx="' + idx + '" tabindex="0" role="button" aria-label="' + d[0] + ' 年 ' + cfg[2] + ' ' + fmt(d[cfg[0]]) + ' µg/m³，最高 ' + d[2] + ' 月 ' + fmt1(d[1]) + '，最低 ' + d[4] + ' 月 ' + fmt1(d[3]) + '">'
@@ -2030,6 +2201,8 @@
     });
     svg += "</svg>";
     ampChart.innerHTML = svg;
+    chartRegister(ampChart, drawAmp);
+
     ampChart.querySelectorAll(".pt").forEach(function(g){
       var idx = parseInt(g.getAttribute("data-amp-idx"), 10);
       function pick(){
@@ -2057,9 +2230,49 @@
     var ul = nav ? nav.querySelector("ul") : null;
     var links = Array.prototype.slice.call(document.querySelectorAll(".topnav a"));
     if(!nav || !ul || !links.length) return;
+    // 深淺色切換：記住選擇；沒按過時跟著系統設定即時變化
+    var themeBtn = document.getElementById("theme-btn");
+    if(themeBtn){
+      var root = document.documentElement;
+      var syncBtn = function(){
+        var dark = root.getAttribute("data-theme") === "dark";
+        themeBtn.setAttribute("aria-pressed", dark ? "true" : "false");
+        var label = dark ? "切換為淺色模式" : "切換為深色模式";
+        themeBtn.setAttribute("aria-label", label);
+        themeBtn.title = label;
+      };
+      themeBtn.addEventListener("click", function(){
+        var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        try { localStorage.setItem("aq-theme", next); } catch(e) {}
+        syncBtn();
+      });
+      if(window.matchMedia){
+        var mq = window.matchMedia("(prefers-color-scheme: dark)");
+        var onSys = function(e){
+          var pref = null;
+          try { pref = localStorage.getItem("aq-theme"); } catch(err) {}
+          if(pref) return;
+          root.setAttribute("data-theme", e.matches ? "dark" : "light");
+          syncBtn();
+        };
+        if(mq.addEventListener) mq.addEventListener("change", onSys); else if(mq.addListener) mq.addListener(onSys);
+      }
+      syncBtn();
+    }
+    function updateFade(){
+
+      var max = ul.scrollWidth - ul.clientWidth;
+      ul.classList.toggle("fade-l", max > 1 && ul.scrollLeft > 2);
+      ul.classList.toggle("fade-r", max > 1 && ul.scrollLeft < max - 2);
+    }
+    ul.addEventListener("scroll", updateFade, { passive:true });
+    window.addEventListener("resize", updateFade);
+    updateFade();
     var items = [];
     links.forEach(function(a){
       var id = a.getAttribute("href").slice(1);
+
       var heading = document.getElementById(id);
       if(heading) items.push({ id:id, link:a, heading:heading });
     });
