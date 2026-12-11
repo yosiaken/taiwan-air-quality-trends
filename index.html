@@ -888,6 +888,13 @@
   function fmt(v){ return (Math.round(v*100)/100).toString(); }
   function fmt1(v){ return (Math.round(v*10)/10).toFixed(1); }
 
+  /* ---------- 互動事件：送進 dataLayer，由 GTM（GTM-PSPB8ZWH）轉送 GA4 ---------- */
+  // 事件名與參數名是 GTM 觸發條件／變數的依據，改名要同步改 GTM 後台
+  function trackPollutant(section, pollutant, method){
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({ event: "pollutant_select", section: section, pollutant: pollutant, method: method });
+  }
+
   /* ---------- 圖表共用工具 ---------- */
   // 容器比設計寬度窄時，改用容器的實際像素寬當畫布寬（1:1 呈現），文字維持 11px，不再整張等比縮小
   function chartBox(el, W, H){
@@ -1045,7 +1052,10 @@
     var b = document.createElement("button");
     b.type = "button"; b.textContent = SERIES[k].label; b.dataset.key = k;
     b.setAttribute("aria-pressed", k===current ? "true" : "false");
-    b.addEventListener("click", function(){ selectSeries(k); });
+    b.addEventListener("click", function(){
+      if (k !== current) trackPollutant("trend", k, "button");
+      selectSeries(k);
+    });
     tabsEl.appendChild(b);
   });
   function fillYearSelects(){
@@ -1160,7 +1170,9 @@
   document.querySelectorAll("[data-jump]").forEach(function(a){
     a.addEventListener("click", function(){
       polToggle.checked = true;
-      selectSeries(a.getAttribute("data-jump"));
+      var k = a.getAttribute("data-jump");
+      if (k !== current) trackPollutant("trend", k, "timeline_link");
+      selectSeries(k);
     });
   });
   selectSeries("pm25");
@@ -1644,7 +1656,9 @@
   });
   document.querySelectorAll("#plant-pol button").forEach(function(btn){
     btn.addEventListener("click", function(){
-      plantPol = btn.getAttribute("data-pp");
+      var k = btn.getAttribute("data-pp");
+      if (k !== plantPol) trackPollutant("plant", k, "button");
+      plantPol = k;
       document.querySelectorAll("#plant-pol button").forEach(function(x){ x.setAttribute("aria-pressed", x===btn ? "true":"false"); });
       resetPlantActive();
       renderPlant();
@@ -2005,7 +2019,9 @@
   });
   document.querySelectorAll("#zone-pol button").forEach(function(btn){
     btn.addEventListener("click", function(){
-      zonePol = btn.getAttribute("data-zp");
+      var k = btn.getAttribute("data-zp");
+      if (k !== zonePol) trackPollutant("region", k, "button");
+      zonePol = k;
       document.querySelectorAll("#zone-pol button").forEach(function(b){ b.setAttribute("aria-pressed", b===btn ? "true":"false"); });
       renderZones();
     });
